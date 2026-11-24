@@ -1,11 +1,11 @@
 const mongoose = require('mongoose');
 
 const CATEGORIES = [
-    'ordinateurs',
-    'composants',
-    'peripheriques',
-    'reseau',
-    'stockage',
+    'football',
+    'running',
+    'fitness',
+    'natation',
+    'raquette',
     'accessoires',
 ];
 
