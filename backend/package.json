@@ -10,7 +10,8 @@
     "seed": "node scripts/seed.js",
     "lint": "eslint .",
     "check": "node scripts/check-api.js",
-    "check-stripe": "node scripts/check-stripe.js"
+    "check-stripe": "node scripts/check-stripe.js",
+    "check-payments": "node scripts/check-payments.js"
   },
   "keywords": [],
   "author": "",
