@@ -1,5 +1,7 @@
+const mongoose = require('mongoose');
 const Cart = require('../models/Cart');
 const Order = require('../models/Order');
+const Product = require('../models/Product');
 const stripe = require('../config/stripe');
 
 const CURRENCY = 'eur';
@@ -88,4 +90,93 @@ const createPaymentIntent = async (req, res, next) => {
     }
 };
 
-module.exports = { createPaymentIntent };
+// GET /api/payments/orders/:id  (le frontend s'en servira pour la page de confirmation)
+const getOrder = async (req, res, next) => {
+    try {
+        if (!mongoose.isValidObjectId(req.params.id)) {
+            return res.status(400).json({ message: 'Identifiant invalide' });
+        }
+        const order = await Order.findOne({ _id: req.params.id, sessionId: req.sessionId });
+        if (!order) {
+            return res.status(404).json({ message: 'Commande introuvable' });
+        }
+        res.json({
+            _id: order._id,
+            status: order.status,
+            totalAmount: order.totalAmount,
+            currency: order.currency,
+            items: order.items,
+            createdAt: order.createdAt,
+        });
+    } catch (err) {
+        next(err);
+    }
+};
+
+// Paiement réussi : idempotent grâce au filtre status != 'paid'
+const markOrderPaid = async (paymentIntent) => {
+    const order = await Order.findOneAndUpdate(
+        { stripePaymentIntentId: paymentIntent.id, status: { $ne: 'paid' } },
+        { status: 'paid' },
+        { new: true }
+    );
+
+    if (!order) {
+        console.log(`Webhook : commande introuvable ou déjà payée pour ${paymentIntent.id}`);
+        return;
+    }
+
+    const result = await Product.bulkWrite(
+        order.items.map((item) => ({
+            updateOne: {
+                filter: { _id: item.product, stock: { $gte: item.quantity } },
+                update: { $inc: { stock: -item.quantity } },
+            },
+        }))
+    );
+    if (result.matchedCount < order.items.length) {
+        console.warn(`Webhook : stock insuffisant pour une partie de la commande ${order._id}`);
+    }
+
+    await Cart.deleteOne({ sessionId: order.sessionId });
+    console.log(`Commande ${order._id} payée`);
+};
+
+// Paiement refusé : seule une commande encore en attente passe à "failed"
+const markOrderFailed = async (paymentIntent) => {
+    const result = await Order.updateOne(
+        { stripePaymentIntentId: paymentIntent.id, status: 'pending' },
+        { status: 'failed' }
+    );
+    if (result.modifiedCount > 0) {
+        console.log(`Paiement refusé pour ${paymentIntent.id}`);
+    }
+};
+
+// POST /api/payments/webhook  (reçoit le corps BRUT, voir app.js)
+const handleWebhook = async (req, res) => {
+    let event;
+    try {
+        event = stripe.webhooks.constructEvent(
+            req.body,
+            req.headers['stripe-signature'],
+            process.env.STRIPE_WEBHOOK_SECRET
+        );
+    } catch (err) {
+        return res.status(400).send(`Webhook invalide : ${err.message}`);
+    }
+
+    try {
+        if (event.type === 'payment_intent.succeeded') {
+            await markOrderPaid(event.data.object);
+        } else if (event.type === 'payment_intent.payment_failed') {
+            await markOrderFailed(event.data.object);
+        }
+        res.json({ received: true });
+    } catch (err) {
+        console.error('Erreur webhook :', err);
+        res.status(500).json({ message: 'Erreur de traitement' }); // Stripe réessaiera
+    }
+};
+
+module.exports = { createPaymentIntent, getOrder, handleWebhook };
