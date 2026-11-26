@@ -8,7 +8,8 @@
     "start": "node src/server.js",
     "test": "jest --runInBand",
     "seed": "node scripts/seed.js",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "check": "node scripts/check-api.js"
   },
   "keywords": [],
   "author": "",
