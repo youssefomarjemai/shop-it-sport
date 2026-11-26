@@ -2,12 +2,13 @@ const express = require('express');
 const cors = require('cors');
 const productRoutes = require('./routes/productRoutes');
 const cartRoutes = require('./routes/cartRoutes');
+const paymentRoutes = require('./routes/paymentRoutes');
 const { notFound, errorHandler } = require('./middleware/errorHandler');
 
 const app = express();
 
 app.use(cors({ origin: process.env.CLIENT_URL }));
-// Le webhook Stripe (Module 4) sera déclaré AVANT express.json()
+// Le webhook Stripe (étape 4.3) sera déclaré AVANT express.json()
 app.use(express.json());
 
 app.get('/api/health', (req, res) => {
@@ -16,6 +17,7 @@ app.get('/api/health', (req, res) => {
 
 app.use('/api/products', productRoutes);
 app.use('/api/cart', cartRoutes);
+app.use('/api/payments', paymentRoutes);
 
 // Toujours en dernier
 app.use(notFound);
