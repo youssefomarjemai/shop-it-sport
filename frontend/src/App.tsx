@@ -1,17 +1,23 @@
-import { useEffect, useState } from 'react';
-import axios from 'axios';
+import { Route, Routes } from 'react-router-dom';
+import Layout from './components/Layout';
+import HomePage from './pages/HomePage';
+import ProductPage from './pages/ProductPage';
+import CartPage from './pages/CartPage';
+import CheckoutPage from './pages/CheckoutPage';
+import ConfirmationPage from './pages/ConfirmationPage';
+import NotFoundPage from './pages/NotFoundPage';
 
-function App() {
-  const [status, setStatus] = useState('Vérification...');
-
-  useEffect(() => {
-    axios
-      .get(`${import.meta.env.VITE_API_URL}/health`)
-      .then((res) => setStatus(`API : ${res.data.status}`))
-      .catch(() => setStatus('API injoignable'));
-  }, []);
-
-  return <h1>{status}</h1>;
+export default function App() {
+  return (
+    <Routes>
+      <Route element={<Layout />}>
+        <Route index element={<HomePage />} />
+        <Route path="products/:id" element={<ProductPage />} />
+        <Route path="cart" element={<CartPage />} />
+        <Route path="checkout" element={<CheckoutPage />} />
+        <Route path="confirmation/:orderId" element={<ConfirmationPage />} />
+        <Route path="*" element={<NotFoundPage />} />
+      </Route>
+    </Routes>
+  );
 }
-
-export default App;
