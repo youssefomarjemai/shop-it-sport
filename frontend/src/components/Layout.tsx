@@ -7,7 +7,7 @@ export default function Layout() {
                 <NavLink to="/" className="brand">
                     Shop-It Sport
                 </NavLink>
-                <nav>
+                <nav aria-label="Navigation principale">
                     <NavLink to="/" end>
                         Catalogue
                     </NavLink>
@@ -17,6 +17,9 @@ export default function Layout() {
             <main className="container">
                 <Outlet />
             </main>
+            <footer className="site-footer">
+                Shop-It Sport : projet de workshop, paiements en mode test uniquement
+            </footer>
         </>
     );
 }

@@ -26,20 +26,28 @@ export default function HomePage() {
         };
     }, []);
 
-    if (loading) return <p>Chargement du catalogue...</p>;
-    if (error) return <p role="alert">Erreur : {error}</p>;
+    if (loading) return <p className="muted">Chargement du catalogue...</p>;
+    if (error) {
+        return (
+            <p className="alert error" role="alert">
+                Erreur : {error}
+            </p>
+        );
+    }
 
     return (
         <section>
             <h1>Catalogue</h1>
-            <p>{products.length} produits</p>
-            <ul>
+            <p className="muted">{products.length} produits</p>
+            <div className="grid">
                 {products.map((product) => (
-                    <li key={product._id}>
-                        {product.name} : {formatPrice(product.price)}
-                    </li>
+                    <article className="card" key={product._id}>
+                        <span className="badge">{product.category}</span>
+                        <h3>{product.name}</h3>
+                        <p className="price">{formatPrice(product.price)}</p>
+                    </article>
                 ))}
-            </ul>
+            </div>
         </section>
     );
 }
