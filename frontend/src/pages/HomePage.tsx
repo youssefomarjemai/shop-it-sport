@@ -1,67 +1,139 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { fetchProducts } from '../api/products';
 import { getErrorMessage } from '../api/client';
+import CategoryFilter from '../components/CategoryFilter';
+import Pagination from '../components/Pagination';
+import ProductCard from '../components/ProductCard';
+import SearchBar from '../components/SearchBar';
 import { useCart } from '../context/useCart';
-import { formatPrice } from '../lib/format';
-import type { Product } from '../types';
+import { CATEGORIES, type Category, type PaginatedProducts } from '../types';
+
+const PAGE_SIZE = 8;
+
+interface FetchResult {
+    key: string;
+    data?: PaginatedProducts;
+    error?: string;
+}
 
 export default function HomePage() {
-    const { addItem, error: cartError, clearError } = useCart();
-    const [products, setProducts] = useState<Product[]>([]);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState('');
+    const { error: cartError, clearError } = useCart();
+    const [params, setParams] = useSearchParams();
+
+    // Les filtres vivent dans l'adresse : lien partageable, bouton retour et F5 fonctionnent
+    const rawCategory = params.get('category') ?? '';
+    const category: Category | '' = CATEGORIES.includes(rawCategory as Category)
+        ? (rawCategory as Category)
+        : '';
+    const search = params.get('search') ?? '';
+    const page = Math.max(1, Number(params.get('page')) || 1);
+    const requestKey = `${category}|${search}|${page}`;
+
+    const [result, setResult] = useState<FetchResult | null>(null);
+
+    const updateParams = useCallback(
+        (changes: Record<string, string>) => {
+            setParams(
+                (previous) => {
+                    const next = new URLSearchParams(previous);
+                    Object.entries(changes).forEach(([key, value]) => {
+                        if (value) next.set(key, value);
+                        else next.delete(key);
+                    });
+                    return next;
+                },
+                { replace: true }
+            );
+        },
+        [setParams]
+    );
 
     useEffect(() => {
         let cancelled = false;
-        fetchProducts({ limit: 50 })
-            .then((result) => {
-                if (!cancelled) setProducts(result.data);
+        fetchProducts({ category, search, page, limit: PAGE_SIZE })
+            .then((data) => {
+                if (!cancelled) setResult({ key: requestKey, data });
             })
             .catch((err) => {
-                if (!cancelled) setError(getErrorMessage(err));
-            })
-            .finally(() => {
-                if (!cancelled) setLoading(false);
+                if (!cancelled) setResult({ key: requestKey, error: getErrorMessage(err) });
             });
         return () => {
             cancelled = true;
         };
-    }, []);
+    }, [category, search, page, requestKey]);
 
-    if (loading) return <p className="muted">Chargement du catalogue...</p>;
-    if (error) {
-        return (
-            <p className="alert error" role="alert">
-                Erreur : {error}
-            </p>
-        );
-    }
+    const handleSearch = useCallback(
+        (value: string) => {
+            if (value === search) return;
+            updateParams({ search: value, page: '' });
+        },
+        [search, updateParams]
+    );
+
+    const handleCategory = (value: Category | '') => updateParams({ category: value, page: '' });
+
+    const handlePage = (value: number) => {
+        updateParams({ page: value === 1 ? '' : String(value) });
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    const loading = result?.key !== requestKey;
+    const failure = !loading ? result?.error : undefined;
+    const data = result?.data;
 
     return (
         <section>
             <h1>Catalogue</h1>
-            <p className="muted">{products.length} produits</p>
+
+            <div className="toolbar">
+                <SearchBar initialValue={search} onSearch={handleSearch} />
+                <CategoryFilter value={category} onChange={handleCategory} />
+            </div>
+
             {cartError && (
-                <p className="alert error" role="alert" onClick={clearError}>
-                    {cartError}
+                <p className="alert error" role="alert">
+                    {cartError}{' '}
+                    <button className="link-button" onClick={clearError}>
+                        Fermer
+                    </button>
                 </p>
             )}
-            <div className="grid">
-                {products.map((product) => (
-                    <article className="card" key={product._id}>
-                        <span className="badge">{product.category}</span>
-                        <h3>{product.name}</h3>
-                        <p className="price">{formatPrice(product.price)}</p>
-                        <button
-                            className="btn"
-                            disabled={product.stock === 0}
-                            onClick={() => void addItem(product._id)}
-                        >
-                            {product.stock === 0 ? 'Rupture de stock' : 'Ajouter au panier'}
-                        </button>
-                    </article>
-                ))}
-            </div>
+
+            {failure && (
+                <p className="alert error" role="alert">
+                    Erreur : {failure}
+                </p>
+            )}
+
+            {!data && !failure && <p className="muted">Chargement du catalogue...</p>}
+
+            {data && !failure && (
+                <>
+                    <p className="muted" aria-live="polite">
+                        {data.total} produit{data.total > 1 ? 's' : ''}
+                    </p>
+
+                    {data.data.length === 0 ? (
+                        <p className="alert">
+                            Aucun produit ne correspond à votre recherche.{' '}
+                            {page > 1 && (
+                                <button className="link-button" onClick={() => handlePage(1)}>
+                                    Revenir à la première page
+                                </button>
+                            )}
+                        </p>
+                    ) : (
+                        <div className={`grid${loading ? ' is-loading' : ''}`} aria-busy={loading}>
+                            {data.data.map((product) => (
+                                <ProductCard key={product._id} product={product} />
+                            ))}
+                        </div>
+                    )}
+
+                    <Pagination page={data.page} totalPages={data.totalPages} onChange={handlePage} />
+                </>
+            )}
         </section>
     );
 }
