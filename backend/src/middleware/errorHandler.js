@@ -2,7 +2,6 @@ const notFound = (req, res) => {
     res.status(404).json({ message: `Route introuvable : ${req.method} ${req.originalUrl}` });
 };
 
-// eslint-disable-next-line no-unused-vars
 const errorHandler = (err, req, res, next) => {
     // Erreurs de validation Mongoose
     if (err.name === 'ValidationError') {

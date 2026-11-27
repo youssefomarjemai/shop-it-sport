@@ -1,5 +1,9 @@
 require('dotenv').config({ quiet: true });
+const dns = require('node:dns');
 
+if (process.env.DNS_SERVERS) {
+    dns.setServers(process.env.DNS_SERVERS.split(',').map((server) => server.trim()));
+}
 process.env.NODE_ENV = 'test';
 process.env.CLIENT_URL = process.env.CLIENT_URL || 'http://localhost:5173';
 

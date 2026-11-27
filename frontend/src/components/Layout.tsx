@@ -1,6 +1,9 @@
 import { NavLink, Outlet } from 'react-router-dom';
+import { useCart } from '../context/useCart';
 
 export default function Layout() {
+    const { totalItems } = useCart();
+
     return (
         <>
             <header className="site-header">
@@ -11,7 +14,10 @@ export default function Layout() {
                     <NavLink to="/" end>
                         Catalogue
                     </NavLink>
-                    <NavLink to="/cart">Panier</NavLink>
+                    <NavLink to="/cart" aria-label={`Panier, ${totalItems} article(s)`}>
+                        Panier
+                        {totalItems > 0 && <span className="cart-count">{totalItems}</span>}
+                    </NavLink>
                 </nav>
             </header>
             <main className="container">

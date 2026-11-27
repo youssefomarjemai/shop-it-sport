@@ -261,3 +261,17 @@ img {
     transition: none !important;
   }
 }
+
+.cart-count {
+  display: inline-block;
+  min-width: 1.4rem;
+  margin-left: 0.4rem;
+  padding: 0 0.4rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  line-height: 1.4rem;
+  text-align: center;
+  color: #06121f;
+  background: var(--gradient);
+}

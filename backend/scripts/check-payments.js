@@ -96,7 +96,7 @@ const waitForStatus = async (orderId, headers, expected) => {
             payment_method: 'pm_card_chargeDeclined',
             return_url: RETURN_URL,
         });
-    } catch (err) {
+    } catch  {
         // le refus de la carte est le comportement attendu
     }
 
