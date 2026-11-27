@@ -44,7 +44,7 @@ export default function ProductCard({ product }: { product: Product }) {
             </Link>
             <div className="card-body">
                 <div className="card-meta">
-                    <span className="badge">{product.category}</span>
+                    <span className="badge category">{product.category}</span>
                     <span className={`badge ${stock.className}`}>{stock.text}</span>
                 </div>
                 <h3>

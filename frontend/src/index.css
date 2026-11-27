@@ -409,3 +409,28 @@ img {
   text-decoration: underline;
   cursor: pointer;
 }
+
+/* ---------- Corrections d'affichage ---------- */
+
+.badge {
+  text-transform: none;
+}
+
+.badge.category {
+  text-transform: capitalize;
+}
+
+.price {
+  white-space: nowrap;
+}
+
+.card-footer {
+  flex-wrap: wrap;
+}
+
+.card-footer .btn {
+  flex: 1 1 9rem;
+  white-space: nowrap;
+  padding: 0.55rem 0.9rem;
+  font-size: 0.9rem;
+}
