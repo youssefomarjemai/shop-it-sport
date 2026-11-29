@@ -8,8 +8,9 @@
     "build": "npm run build --prefix frontend",
     "start": "npm start --prefix backend",
     "lint": "npm run lint --prefix backend && npm run lint --prefix frontend",
-    "test": "npm run test:backend",
-    "test:backend": "npm test --prefix backend"
+    "test": "npm run test:backend && npm run test:frontend",
+    "test:backend": "npm test --prefix backend",
+    "test:frontend": "npm test --prefix frontend"
   },
   "devDependencies": {
     "concurrently": "^9.0.0"
