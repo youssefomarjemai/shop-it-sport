@@ -589,3 +589,28 @@ img {
     position: static;
   }
 }
+/* ---------- Paiement ---------- */
+
+.pay-form {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.pay-note {
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.summary-list {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.summary-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
