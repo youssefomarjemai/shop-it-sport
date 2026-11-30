@@ -8,7 +8,7 @@ import ProductCard from '../components/ProductCard';
 import SearchBar from '../components/SearchBar';
 import { useCart } from '../context/useCart';
 import { CATEGORIES, type Category, type PaginatedProducts } from '../types';
-
+import { useSportTheme } from '../hooks/useSportTheme';
 const PAGE_SIZE = 8;
 
 interface FetchResult {
@@ -29,6 +29,7 @@ export default function HomePage() {
     const search = params.get('search') ?? '';
     const page = Math.max(1, Number(params.get('page')) || 1);
     const requestKey = `${category}|${search}|${page}`;
+    useSportTheme(category || 'default');
 
     const [result, setResult] = useState<FetchResult | null>(null);
 

@@ -659,3 +659,267 @@ img {
     animation: none;
   }
 }
+/* ---------- Thèmes par sport ---------- */
+
+html[data-sport='football'] {
+  --bg: #06140d;
+  --accent: #4ade80;
+  --accent-2: #a3e635;
+  --bg-glow-1: rgba(34, 197, 94, 0.22);
+  --bg-glow-2: rgba(132, 204, 22, 0.16);
+}
+
+html[data-sport='running'] {
+  --bg: #160b07;
+  --accent: #fb923c;
+  --accent-2: #f43f5e;
+  --bg-glow-1: rgba(251, 146, 60, 0.22);
+  --bg-glow-2: rgba(244, 63, 94, 0.16);
+}
+
+html[data-sport='fitness'] {
+  --bg: #110a1d;
+  --accent: #c084fc;
+  --accent-2: #f472b6;
+  --bg-glow-1: rgba(168, 85, 247, 0.24);
+  --bg-glow-2: rgba(236, 72, 153, 0.16);
+}
+
+html[data-sport='natation'] {
+  --bg: #04101e;
+  --accent: #38bdf8;
+  --accent-2: #60a5fa;
+  --bg-glow-1: rgba(14, 165, 233, 0.26);
+  --bg-glow-2: rgba(59, 130, 246, 0.18);
+}
+
+html[data-sport='raquette'] {
+  --bg: #14120a;
+  --accent: #facc15;
+  --accent-2: #a3e635;
+  --bg-glow-1: rgba(234, 179, 8, 0.22);
+  --bg-glow-2: rgba(132, 204, 22, 0.16);
+}
+
+html[data-sport='accessoires'] {
+  --bg: #061518;
+  --accent: #2dd4bf;
+  --accent-2: #94a3b8;
+  --bg-glow-1: rgba(20, 184, 166, 0.22);
+  --bg-glow-2: rgba(100, 116, 139, 0.18);
+}
+
+body {
+  transition: background-color 0.6s ease;
+}
+
+.site-header {
+  background: color-mix(in srgb, var(--bg) 70%, transparent);
+}
+
+.card:hover {
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
+/* ---------- Décor de fond ---------- */
+
+.scene {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.scene-layer {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.8s ease;
+}
+
+html[data-sport='default'] .scene-default,
+html[data-sport='football'] .scene-football,
+html[data-sport='running'] .scene-running,
+html[data-sport='fitness'] .scene-fitness,
+html[data-sport='natation'] .scene-natation,
+html[data-sport='raquette'] .scene-raquette,
+html[data-sport='accessoires'] .scene-accessoires {
+  opacity: 1;
+}
+
+.scene-default {
+  background: radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px) 0 0 / 28px 28px;
+}
+
+/* Football : pelouse tondue, rond central et ligne médiane */
+.scene-football {
+  background:
+    radial-gradient(circle at 50% 58%, transparent 0 110px, rgba(255, 255, 255, 0.14) 110px 113px, transparent 113px),
+    linear-gradient(rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.1)) 0 58% / 100% 3px no-repeat,
+    repeating-linear-gradient(90deg, rgba(74, 222, 128, 0.08) 0 90px, rgba(0, 0, 0, 0) 90px 180px);
+}
+
+/* Running : couloirs de piste */
+.scene-running {
+  background:
+    repeating-linear-gradient(0deg, rgba(251, 146, 60, 0.12) 0 2px, transparent 2px 70px),
+    repeating-linear-gradient(115deg, rgba(244, 63, 94, 0.06) 0 120px, transparent 120px 240px);
+}
+
+/* Fitness : tapis de salle quadrillé */
+.scene-fitness {
+  background:
+    repeating-linear-gradient(45deg, rgba(192, 132, 252, 0.08) 0 2px, transparent 2px 22px),
+    repeating-linear-gradient(-45deg, rgba(244, 114, 182, 0.06) 0 2px, transparent 2px 22px);
+}
+
+/* Natation : lignes d'eau, reflets et vagues animées */
+.scene-natation {
+  background:
+    radial-gradient(ellipse at 20% 30%, rgba(125, 211, 252, 0.16), transparent 40%),
+    radial-gradient(ellipse at 80% 60%, rgba(96, 165, 250, 0.14), transparent 45%),
+    repeating-linear-gradient(180deg, rgba(56, 189, 248, 0.1) 0 3px, transparent 3px 90px);
+}
+
+.scene-natation::before,
+.scene-natation::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+}
+
+.scene-natation::after {
+  height: 140px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 140' preserveAspectRatio='none'%3E%3Cpath d='M0 70 C150 110 350 30 600 70 C850 110 1050 30 1200 70 V140 H0 Z' fill='%2338bdf8' fill-opacity='.14'/%3E%3C/svg%3E") repeat-x 0 100% / 1200px 140px;
+  animation: wave 18s linear infinite;
+}
+
+.scene-natation::before {
+  height: 110px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 140' preserveAspectRatio='none'%3E%3Cpath d='M0 70 C150 110 350 30 600 70 C850 110 1050 30 1200 70 V140 H0 Z' fill='%2360a5fa' fill-opacity='.1'/%3E%3C/svg%3E") repeat-x 0 100% / 900px 110px;
+  animation: wave 26s linear infinite reverse;
+}
+
+@keyframes wave {
+  to {
+    background-position-x: -1200px;
+  }
+}
+
+/* Raquette : court de tennis (ligne centrale, contour, filet et lignes de service) */
+.scene-raquette {
+  background: linear-gradient(rgba(250, 204, 21, 0.12), rgba(250, 204, 21, 0.12)) 50% 50% / 3px 44% no-repeat;
+}
+
+.scene-raquette::before {
+  content: '';
+  position: absolute;
+  inset: 14% 16%;
+  border: 3px solid rgba(250, 204, 21, 0.16);
+  border-radius: 4px;
+}
+
+.scene-raquette::after {
+  content: '';
+  position: absolute;
+  left: 16%;
+  right: 16%;
+  top: 50%;
+  height: 3px;
+  background: rgba(250, 204, 21, 0.2);
+  box-shadow:
+    0 -120px 0 rgba(250, 204, 21, 0.1),
+    0 120px 0 rgba(250, 204, 21, 0.1);
+}
+
+.scene-accessoires {
+  background: repeating-linear-gradient(120deg, rgba(45, 212, 191, 0.06) 0 40px, transparent 40px 80px);
+}
+
+/* ---------- Objets flottants ---------- */
+
+.floater {
+  position: absolute;
+  width: calc(var(--size) * 1px);
+  opacity: 0.17;
+  transform: translate3d(calc(var(--mx, 0) * var(--depth) * 1px), calc(var(--my, 0) * var(--depth) * 1px), 0) rotate(var(--rot));
+  transition: transform 0.25s ease-out;
+}
+
+.floater-icon {
+  display: block;
+  animation: drift 10s ease-in-out infinite;
+}
+
+@keyframes drift {
+
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+
+  50% {
+    transform: translateY(-18px) rotate(6deg);
+  }
+}
+
+/* ---------- Objets SVG ---------- */
+
+.sport-icon {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.sport-icon .accent {
+  fill: var(--accent);
+}
+
+.sport-icon .accent2 {
+  fill: var(--accent-2);
+}
+
+.sport-icon .paper {
+  fill: #f1f5f9;
+}
+
+.sport-icon .ink {
+  fill: #0f172a;
+}
+
+.sport-icon .stroke-accent {
+  fill: none;
+  stroke: var(--accent);
+}
+
+.sport-icon .stroke-accent2 {
+  fill: none;
+  stroke: var(--accent-2);
+}
+
+.sport-icon .stroke-paper {
+  fill: none;
+  stroke: #f1f5f9;
+}
+
+.sport-icon .stroke-ink {
+  fill: none;
+  stroke: #0f172a;
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .floater-icon,
+  .scene-natation::before,
+  .scene-natation::after {
+    animation: none;
+  }
+
+  .floater {
+    transition: none;
+  }
+}

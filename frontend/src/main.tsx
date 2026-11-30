@@ -4,7 +4,7 @@ import { BrowserRouter } from 'react-router-dom';
 import App from './App';
 import CartProvider from './context/CartProvider';
 import './index.css';
-
+document.documentElement.dataset.sport = 'default';
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
