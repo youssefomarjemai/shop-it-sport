@@ -118,7 +118,7 @@ const markOrderPaid = async (paymentIntent) => {
     const order = await Order.findOneAndUpdate(
         { stripePaymentIntentId: paymentIntent.id, status: { $ne: 'paid' } },
         { status: 'paid' },
-        { new: true }
+        { returnDocument: 'after' }
     );
 
     if (!order) {
