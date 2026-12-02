@@ -17,6 +17,7 @@ const allowedOrigins = [
     'http://localhost:5173',
     'http://localhost:5174',
     'http://localhost:8080',
+    'https://shop-it-sport-deploy.vercel.app',
 ];
 const sportRoutes = require('./routes/sportRoutes');
 app.use(cors({
