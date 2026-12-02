@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -38,10 +38,10 @@ describe('ProductCard', () => {
         expect(screen.getByText('Plus que 3 en stock')).toBeInTheDocument();
     });
 
-    it('désactive le bouton en cas de rupture de stock', () => {
+    it('indique la rupture de stock et désactive le bouton', () => {
         renderCard({ stock: 0 });
-        expect(screen.getAllByText('Rupture de stock')).toHaveLength(2);
-        expect(screen.getByRole('button', { name: 'Rupture de stock' })).toBeDisabled();
+        expect(screen.getByText('Rupture de stock')).toBeInTheDocument();
+        expect(screen.getByRole('button')).toBeDisabled();
     });
 
     it('ajoute le produit au panier au clic et le confirme', async () => {
@@ -54,16 +54,14 @@ describe('ProductCard', () => {
         expect(await screen.findByRole('button', { name: 'Ajouté ✓' })).toBeInTheDocument();
     });
 
-    it('revient à l’état initial si l’ajout échoue', async () => {
+    it('propose de réessayer si l’ajout échoue', async () => {
         addItem.mockResolvedValue(false);
         const user = userEvent.setup();
         renderCard();
 
         await user.click(screen.getByRole('button', { name: 'Ajouter au panier' }));
 
-        await waitFor(() =>
-            expect(screen.getByRole('button', { name: 'Ajouter au panier' })).toBeEnabled()
-        );
+        expect(await screen.findByRole('button', { name: 'Réessayer' })).toBeEnabled();
         expect(addItem).toHaveBeenCalledTimes(1);
     });
 

@@ -18,10 +18,16 @@
   --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
 }
 
+/* ---------- Base ---------- */
+
 *,
 *::before,
 *::after {
   box-sizing: border-box;
+}
+
+html {
+  min-height: 100%;
 }
 
 body {
@@ -35,6 +41,7 @@ body {
     radial-gradient(60rem 30rem at 10% -10%, var(--bg-glow-1), transparent 60%),
     radial-gradient(50rem 28rem at 100% 0%, var(--bg-glow-2), transparent 60%);
   background-attachment: fixed;
+  transition: background-color 0.6s ease;
 }
 
 h1,
@@ -64,6 +71,12 @@ img {
 
 /* ---------- Mise en page ---------- */
 
+#root {
+  position: relative;
+  min-height: 100vh;
+  isolation: isolate;
+}
+
 .site-header {
   position: sticky;
   top: 0;
@@ -73,7 +86,7 @@ img {
   justify-content: space-between;
   gap: 1rem;
   padding: 0.85rem 1.5rem;
-  background: rgba(11, 16, 32, 0.65);
+  background: color-mix(in srgb, var(--bg) 70%, transparent);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   border-bottom: 1px solid var(--border);
@@ -114,18 +127,22 @@ img {
 }
 
 .container {
+  position: relative;
+  z-index: 1;
   width: min(1100px, 100% - 2rem);
   margin: 2rem auto;
 }
 
 .site-footer {
+  position: relative;
+  z-index: 1;
   padding: 2rem 1rem;
   text-align: center;
   color: var(--text-muted);
   font-size: 0.9rem;
 }
 
-/* ---------- Composants réutilisables ---------- */
+/* ---------- Composants ---------- */
 
 .muted {
   color: var(--text-muted);
@@ -138,7 +155,7 @@ img {
 }
 
 .card {
-  background: var(--surface);
+  background: rgba(11, 16, 32, 0.78);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 1.1rem;
@@ -150,7 +167,7 @@ img {
 
 .card:hover {
   transform: translateY(-3px);
-  border-color: rgba(34, 211, 238, 0.5);
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
 }
 
 .card h3 {
@@ -160,6 +177,7 @@ img {
 .price {
   font-size: 1.15rem;
   font-weight: 800;
+  white-space: nowrap;
 }
 
 .badge {
@@ -170,6 +188,10 @@ img {
   font-weight: 700;
   background: var(--surface-strong);
   border: 1px solid var(--border);
+  text-transform: none;
+}
+
+.badge.category {
   text-transform: capitalize;
 }
 
@@ -250,31 +272,6 @@ img {
   color: var(--success);
 }
 
-@media (max-width: 520px) {
-  .site-header {
-    padding: 0.7rem 1rem;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  * {
-    transition: none !important;
-  }
-}
-
-.cart-count {
-  display: inline-block;
-  min-width: 1.4rem;
-  margin-left: 0.4rem;
-  padding: 0 0.4rem;
-  border-radius: 999px;
-  font-size: 0.78rem;
-  font-weight: 800;
-  line-height: 1.4rem;
-  text-align: center;
-  color: #06121f;
-  background: var(--gradient);
-}
 /* ---------- Catalogue ---------- */
 
 .toolbar {
@@ -327,9 +324,12 @@ img {
 }
 
 .card-media {
+  position: relative;
   display: grid;
   place-items: center;
+  width: 100%;
   aspect-ratio: 4 / 3;
+  min-height: 180px;
   border-radius: 12px;
   overflow: hidden;
   background: var(--surface-strong);
@@ -349,6 +349,19 @@ img {
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+}
+
+/* ---------- Modèles 3D GLB dans le catalogue ---------- */
+
+.card-model {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 180px;
+  background: transparent;
+  --poster-color: transparent;
+  --progress-bar-color: transparent;
+  pointer-events: none;
 }
 
 .card-body {
@@ -382,15 +395,25 @@ img {
 
 .card-footer {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
+}
+
+.card-footer .btn {
+  flex: 1 1 9rem;
+  white-space: nowrap;
+  padding: 0.55rem 0.9rem;
+  font-size: 0.9rem;
 }
 
 .grid.is-loading {
   opacity: 0.55;
   transition: opacity 0.2s;
 }
+
+/* ---------- Pagination ---------- */
 
 .pagination {
   display: flex;
@@ -410,30 +433,6 @@ img {
   cursor: pointer;
 }
 
-/* ---------- Corrections d'affichage ---------- */
-
-.badge {
-  text-transform: none;
-}
-
-.badge.category {
-  text-transform: capitalize;
-}
-
-.price {
-  white-space: nowrap;
-}
-
-.card-footer {
-  flex-wrap: wrap;
-}
-
-.card-footer .btn {
-  flex: 1 1 9rem;
-  white-space: nowrap;
-  padding: 0.55rem 0.9rem;
-  font-size: 0.9rem;
-}
 /* ---------- Page produit ---------- */
 
 .back-link {
@@ -455,6 +454,7 @@ img {
 }
 
 .detail-media {
+  position: relative;
   display: grid;
   place-items: center;
   aspect-ratio: 1;
@@ -462,6 +462,7 @@ img {
   background: var(--surface-strong);
   border: 1px solid var(--border);
   overflow: hidden;
+  isolation: isolate;
 }
 
 .detail-media img {
@@ -519,6 +520,64 @@ img {
   font-weight: 700;
 }
 
+/* ---------- Modèle 3D holographique de la fiche produit ---------- */
+
+.holo {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 380px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.holo-model {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 380px;
+  background: transparent;
+  --poster-color: transparent;
+  --progress-bar-color: transparent;
+  z-index: 2;
+}
+
+.holo-beam {
+  position: absolute;
+  left: 10%;
+  right: 10%;
+  bottom: 15%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #55dfff, transparent);
+  box-shadow: 0 0 18px #55dfff;
+  pointer-events: none;
+}
+
+.holo-base {
+  position: absolute;
+  left: 25%;
+  right: 25%;
+  bottom: 10%;
+  height: 18px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(65, 210, 255, .35), transparent 70%);
+  pointer-events: none;
+}
+
+.holo-hint {
+  position: absolute;
+  bottom: 4px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 11px;
+  color: #8bdfff;
+  z-index: 3;
+  pointer-events: none;
+}
+
 /* ---------- Page panier ---------- */
 
 .cart-layout {
@@ -574,21 +633,6 @@ img {
   font-size: 1.1rem;
 }
 
-@media (max-width: 800px) {
-
-  .detail,
-  .cart-layout {
-    grid-template-columns: 1fr;
-  }
-
-  .cart-item {
-    grid-template-columns: 1fr auto;
-  }
-
-  .cart-summary {
-    position: static;
-  }
-}
 /* ---------- Paiement ---------- */
 
 .pay-form {
@@ -654,11 +698,6 @@ img {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .spinner {
-    animation: none;
-  }
-}
 /* ---------- Thèmes par sport ---------- */
 
 html[data-sport='football'] {
@@ -709,19 +748,32 @@ html[data-sport='accessoires'] {
   --bg-glow-2: rgba(100, 116, 139, 0.18);
 }
 
-body {
-  transition: background-color 0.6s ease;
+/* ---------- Vidéo d'arrière-plan ---------- */
+
+.scene-video {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  z-index: -2;
+  pointer-events: none;
+  background: var(--bg);
 }
 
-.site-header {
-  background: color-mix(in srgb, var(--bg) 70%, transparent);
+.scene-video video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  object-position: center;
+  border: none;
+  opacity: 0.32;
 }
 
-.card:hover {
-  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
-}
-
-/* ---------- Décor de fond ---------- */
+/* ---------- Décor sportif ---------- */
 
 .scene {
   position: fixed;
@@ -729,6 +781,7 @@ body {
   z-index: -1;
   overflow: hidden;
   pointer-events: none;
+  background: transparent;
 }
 
 .scene-layer {
@@ -752,29 +805,25 @@ html[data-sport='accessoires'] .scene-accessoires {
   background: radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px) 0 0 / 28px 28px;
 }
 
-/* Football : pelouse tondue, rond central et ligne médiane */
 .scene-football {
   background:
     radial-gradient(circle at 50% 58%, transparent 0 110px, rgba(255, 255, 255, 0.14) 110px 113px, transparent 113px),
     linear-gradient(rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.1)) 0 58% / 100% 3px no-repeat,
-    repeating-linear-gradient(90deg, rgba(74, 222, 128, 0.08) 0 90px, rgba(0, 0, 0, 0) 90px 180px);
+    repeating-linear-gradient(90deg, rgba(74, 222, 128, 0.08) 0 90px, transparent 90px 180px);
 }
 
-/* Running : couloirs de piste */
 .scene-running {
   background:
     repeating-linear-gradient(0deg, rgba(251, 146, 60, 0.12) 0 2px, transparent 2px 70px),
     repeating-linear-gradient(115deg, rgba(244, 63, 94, 0.06) 0 120px, transparent 120px 240px);
 }
 
-/* Fitness : tapis de salle quadrillé */
 .scene-fitness {
   background:
     repeating-linear-gradient(45deg, rgba(192, 132, 252, 0.08) 0 2px, transparent 2px 22px),
     repeating-linear-gradient(-45deg, rgba(244, 114, 182, 0.06) 0 2px, transparent 2px 22px);
 }
 
-/* Natation : lignes d'eau, reflets et vagues animées */
 .scene-natation {
   background:
     radial-gradient(ellipse at 20% 30%, rgba(125, 211, 252, 0.16), transparent 40%),
@@ -809,7 +858,6 @@ html[data-sport='accessoires'] .scene-accessoires {
   }
 }
 
-/* Raquette : court de tennis (ligne centrale, contour, filet et lignes de service) */
 .scene-raquette {
   background: linear-gradient(rgba(250, 204, 21, 0.12), rgba(250, 204, 21, 0.12)) 50% 50% / 3px 44% no-repeat;
 }
@@ -839,34 +887,7 @@ html[data-sport='accessoires'] .scene-accessoires {
   background: repeating-linear-gradient(120deg, rgba(45, 212, 191, 0.06) 0 40px, transparent 40px 80px);
 }
 
-/* ---------- Objets flottants ---------- */
-
-.floater {
-  position: absolute;
-  width: calc(var(--size) * 1px);
-  opacity: 0.17;
-  transform: translate3d(calc(var(--mx, 0) * var(--depth) * 1px), calc(var(--my, 0) * var(--depth) * 1px), 0) rotate(var(--rot));
-  transition: transform 0.25s ease-out;
-}
-
-.floater-icon {
-  display: block;
-  animation: drift 10s ease-in-out infinite;
-}
-
-@keyframes drift {
-
-  0%,
-  100% {
-    transform: translateY(0) rotate(0deg);
-  }
-
-  50% {
-    transform: translateY(-18px) rotate(6deg);
-  }
-}
-
-/* ---------- Objets SVG ---------- */
+/* ---------- Icônes sportives ---------- */
 
 .sport-icon {
   display: block;
@@ -911,15 +932,57 @@ html[data-sport='accessoires'] .scene-accessoires {
   stroke: #0f172a;
 }
 
-@media (prefers-reduced-motion: reduce) {
+/* ---------- Responsive ---------- */
 
-  .floater-icon,
-  .scene-natation::before,
-  .scene-natation::after {
-    animation: none;
+@media (max-width: 800px) {
+
+  .detail,
+  .cart-layout {
+    grid-template-columns: 1fr;
   }
 
-  .floater {
-    transition: none;
+  .cart-item {
+    grid-template-columns: 1fr auto;
+  }
+
+  .cart-summary {
+    position: static;
+  }
+}
+
+@media (max-width: 700px) {
+  .scene-video {
+    display: none;
+  }
+
+  .grid {
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  }
+}
+
+@media (max-width: 520px) {
+  .site-header {
+    padding: 0.7rem 1rem;
+  }
+
+  .grid {
+    grid-template-columns: 1fr;
+  }
+
+  .card-footer {
+    align-items: stretch;
+  }
+}
+
+/* ---------- Accessibilité ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition: none !important;
+    animation: none !important;
   }
 }

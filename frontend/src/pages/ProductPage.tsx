@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from 'react';
 import axios from 'axios';
 import { Link, useParams } from 'react-router-dom';
@@ -6,6 +7,8 @@ import { getErrorMessage } from '../api/client';
 import { useCart } from '../context/useCart';
 import { formatPrice } from '../lib/format';
 import type { Product } from '../types';
+import Hologram3D from '../components/Hologram3D';
+import { productModel } from '../lib/productModels';
 
 interface Result {
     product?: Product;
@@ -22,6 +25,7 @@ function ProductDetail({ id }: { id: string }) {
 
     useEffect(() => {
         let cancelled = false;
+
         fetchProduct(id)
             .then((product) => {
                 if (!cancelled) setResult({ product });
@@ -29,12 +33,14 @@ function ProductDetail({ id }: { id: string }) {
             .catch((err) => {
                 if (cancelled) return;
                 const status = axios.isAxiosError(err) ? err.response?.status : undefined;
+
                 setResult(
                     status === 404 || status === 400
                         ? { notFound: true }
                         : { error: getErrorMessage(err) }
                 );
             });
+
         return () => {
             cancelled = true;
         };
@@ -63,7 +69,11 @@ function ProductDetail({ id }: { id: string }) {
     }
 
     const { product } = result;
-    const inCart = cart?.items.find((item) => item.product._id === product._id)?.quantity ?? 0;
+    const model = productModel(product.name);
+
+    const inCart =
+        cart?.items.find((item) => item.product._id === product._id)?.quantity ?? 0;
+
     const available = Math.max(product.stock - inCart, 0);
     const selected = Math.min(quantity, Math.max(available, 1));
 
@@ -71,6 +81,7 @@ function ProductDetail({ id }: { id: string }) {
         setAdding(true);
         const ok = await addItem(product._id, selected);
         setAdding(false);
+
         if (ok) {
             setQuantity(1);
             setAdded(true);
@@ -85,8 +96,14 @@ function ProductDetail({ id }: { id: string }) {
             </Link>
 
             <div className="detail">
-                <div className="detail-media" aria-hidden="true">
-                    {product.image ? <img src={product.image} alt="" /> : <span>{product.name.charAt(0)}</span>}
+                <div className="detail-media">
+                    {model ? (
+                        <Hologram3D src={model} alt={product.name} />
+                    ) : product.image ? (
+                        <img src={product.image} alt={product.name} />
+                    ) : (
+                        <span>{product.name.charAt(0)}</span>
+                    )}
                 </div>
 
                 <div className="detail-info">
@@ -123,7 +140,9 @@ function ProductDetail({ id }: { id: string }) {
                             >
                                 −
                             </button>
+
                             <span aria-live="polite">{selected}</span>
+
                             <button
                                 className="btn secondary"
                                 aria-label="Augmenter la quantité"
@@ -164,6 +183,6 @@ function ProductDetail({ id }: { id: string }) {
 
 export default function ProductPage() {
     const { id = '' } = useParams();
-    // key={id} : l'état est réinitialisé quand on passe d'un produit à un autre
+
     return <ProductDetail key={id} id={id} />;
 }

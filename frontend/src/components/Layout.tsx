@@ -1,6 +1,8 @@
 import { NavLink, Outlet } from 'react-router-dom';
 import { useCart } from '../context/useCart';
 import Scene from './Scene';
+import SceneVideo from './SceneVideo';
+
 export default function Layout() {
     const { totalItems } = useCart();
 
@@ -24,6 +26,7 @@ export default function Layout() {
                 <Outlet />
             </main>
             <Scene />
+            <SceneVideo />
             <footer className="site-footer">
                 Shop-It Sport : projet de workshop, paiements en mode test uniquement
             </footer>
