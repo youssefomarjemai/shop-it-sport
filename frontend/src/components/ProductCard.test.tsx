@@ -40,8 +40,9 @@ describe('ProductCard', () => {
 
     it('indique la rupture de stock et désactive le bouton', () => {
         renderCard({ stock: 0 });
-        expect(screen.getByText('Rupture de stock')).toBeInTheDocument();
-        expect(screen.getByRole('button')).toBeDisabled();
+
+        expect(screen.getByText('Indisponible', { selector: 'span' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Indisponible' })).toBeDisabled();
     });
 
     it('ajoute le produit au panier au clic et le confirme', async () => {
@@ -51,7 +52,9 @@ describe('ProductCard', () => {
         await user.click(screen.getByRole('button', { name: 'Ajouter au panier' }));
 
         expect(addItem).toHaveBeenCalledWith(makeProduct()._id);
-        expect(await screen.findByRole('button', { name: 'Ajouté ✓' })).toBeInTheDocument();
+        expect(
+            await screen.findByRole('button', { name: 'Ajouté au panier ✓' })
+        ).toBeInTheDocument();
     });
 
     it('propose de réessayer si l’ajout échoue', async () => {
