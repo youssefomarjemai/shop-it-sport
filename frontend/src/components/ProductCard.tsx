@@ -9,12 +9,23 @@ import { productModel } from '../lib/productModels';
 
 type AddStatus = 'idle' | 'adding' | 'added' | 'error';
 
+const API_BASE_URL = (
+    import.meta.env.VITE_API_URL || 'http://localhost:5000/api'
+).replace(/\/api\/?$/, '');
+
+function resolveModelUrl(model3D?: string): string | undefined {
+    if (!model3D) return undefined;
+
+    if (/^https?:\/\//i.test(model3D)) {
+        return model3D;
+    }
+
+    return `${API_BASE_URL}/${model3D.replace(/^\/+/, '')}`;
+}
+
 function stockLabel(stock: number) {
     if (stock === 0) {
-        return {
-            text: 'Indisponible',
-            className: 'out',
-        };
+        return { text: 'Indisponible', className: 'out' };
     }
 
     if (stock <= 5) {
@@ -24,45 +35,34 @@ function stockLabel(stock: number) {
         };
     }
 
-    return {
-        text: 'En stock',
-        className: 'ok',
-    };
+    return { text: 'En stock', className: 'ok' };
 }
 
-export default function ProductCard({
-    product,
-}: {
-    product: Product;
-}) {
+export default function ProductCard({ product }: { product: Product }) {
     const { addItem } = useCart();
-
     const [status, setStatus] = useState<AddStatus>('idle');
 
     const stock = stockLabel(product.stock);
-    const model = productModel(product.name);
+
+    // Priorité au modèle GLB envoyé depuis l'administration.
+    // Si aucun fichier n'existe, conserver les anciens modèles prédéfinis.
+    const model =
+        resolveModelUrl(product.model3D) ||
+        productModel(product.name);
 
     const handleAdd = async () => {
-        if (status === 'adding' || product.stock === 0) {
-            return;
-        }
+        if (status === 'adding' || product.stock === 0) return;
 
         setStatus('adding');
 
         try {
             const success = await addItem(product._id);
-
             setStatus(success ? 'added' : 'error');
 
-            window.setTimeout(() => {
-                setStatus('idle');
-            }, 1800);
+            window.setTimeout(() => setStatus('idle'), 1800);
         } catch {
             setStatus('error');
-
-            window.setTimeout(() => {
-                setStatus('idle');
-            }, 1800);
+            window.setTimeout(() => setStatus('idle'), 1800);
         }
     };
 
@@ -86,9 +86,7 @@ export default function ProductCard({
                         alt={product.name}
                     />
                 ) : (
-                    <span>
-                        {product.name.charAt(0)}
-                    </span>
+                    <span>{product.name.charAt(0)}</span>
                 )}
             </Link>
 

@@ -1,18 +1,42 @@
 
 import { useEffect, useState } from 'react';
-import { THEME_KEYS, type Theme } from '../lib/themes';
+import { fetchSports, type Sport } from '../api/sports';
 
-const currentTheme = (): Theme => {
-    const value = document.documentElement.dataset.sport as Theme | undefined;
+const API_BASE = (
+    import.meta.env.VITE_API_URL || 'http://localhost:5000/api'
+).replace(/\/$/, '');
 
-    return value && THEME_KEYS.includes(value)
-        ? value
-        : 'default';
+const API_ORIGIN = API_BASE.replace(/\/api$/, '');
+
+const currentTheme = (): string => {
+    return document.documentElement.dataset.sport || 'default';
 };
 
 export default function SceneVideo() {
-    const [theme, setTheme] = useState<Theme>(currentTheme);
+    const [theme, setTheme] = useState(currentTheme);
+    const [sports, setSports] = useState<Sport[]>([]);
     const [failed, setFailed] = useState(false);
+
+    useEffect(() => {
+        let active = true;
+
+        fetchSports()
+            .then((data) => {
+                if (active) {
+                    setSports(data);
+                }
+            })
+            .catch((error) => {
+                console.error(
+                    'Impossible de charger les vidéos des sports :',
+                    error
+                );
+            });
+
+        return () => {
+            active = false;
+        };
+    }, []);
 
     useEffect(() => {
         const observer = new MutationObserver(() => {
@@ -28,13 +52,21 @@ export default function SceneVideo() {
         return () => observer.disconnect();
     }, []);
 
+    const dynamicSport = sports.find(
+        (sport) => sport.slug === theme
+    );
+
+    const videoSrc = dynamicSport
+        ? `${API_ORIGIN}${dynamicSport.videoUrl}`
+        : `/videos/sports/${theme}.mp4`;
+
     if (failed) return null;
 
     return (
         <div className="scene-video" aria-hidden="true">
             <video
-                key={theme}
-                src={`/videos/sports/${theme}.mp4`}
+                key={videoSrc}
+                src={videoSrc}
                 autoPlay
                 muted
                 loop
@@ -43,7 +75,7 @@ export default function SceneVideo() {
                 onError={() => {
                     console.error(
                         'Impossible de charger la vidéo :',
-                        `/videos/sports/${theme}.mp4`
+                        videoSrc
                     );
                     setFailed(true);
                 }}

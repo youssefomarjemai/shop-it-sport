@@ -43,7 +43,11 @@ const createPaymentIntent = async (req, res, next) => {
         }
 
         // Réutilise la commande en attente de cette session si son paiement est encore modifiable
-        let order = await Order.findOne({ sessionId: req.sessionId, status: 'pending' });
+        let order = await Order.findOne({
+            sessionId: req.sessionId,
+            user: req.user._id,
+            status: 'pending',
+        });
         let intent = null;
 
         if (order && order.stripePaymentIntentId) {
@@ -62,6 +66,8 @@ const createPaymentIntent = async (req, res, next) => {
         } else {
             order = await Order.create({
                 sessionId: req.sessionId,
+                user: req.user._id,
+                customerEmail: req.user.email,
                 items,
                 totalAmount: amountCents / 100,
                 currency: CURRENCY,
@@ -89,7 +95,18 @@ const createPaymentIntent = async (req, res, next) => {
         next(err);
     }
 };
+// GET /api/payments/orders
+const getMyOrders = async (req, res, next) => {
+    try {
+        const orders = await Order.find({ user: req.user._id })
+            .select('_id status totalAmount currency items createdAt updatedAt')
+            .sort({ createdAt: -1 });
 
+        res.json({ orders });
+    } catch (err) {
+        next(err);
+    }
+};
 // GET /api/payments/orders/:id  (le frontend s'en servira pour la page de confirmation)
 const getOrder = async (req, res, next) => {
     try {
@@ -179,4 +196,4 @@ const handleWebhook = async (req, res) => {
     }
 };
 
-module.exports = { createPaymentIntent, getOrder, handleWebhook };
+module.exports = { createPaymentIntent, getOrder, getMyOrders, handleWebhook };

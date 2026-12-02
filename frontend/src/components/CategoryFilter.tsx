@@ -1,11 +1,20 @@
-import { CATEGORIES, type Category } from '../types';
 
-interface Props {
-    value: Category | '';
-    onChange: (category: Category | '') => void;
+interface CategoryOption {
+    value: string;
+    label: string;
 }
 
-export default function CategoryFilter({ value, onChange }: Props) {
+interface Props {
+    value: string;
+    onChange: (category: string) => void;
+    categories: CategoryOption[];
+}
+
+export default function CategoryFilter({
+    value,
+    onChange,
+    categories,
+}: Props) {
     return (
         <div className="chips" role="group" aria-label="Filtrer par catégorie">
             <button
@@ -16,15 +25,16 @@ export default function CategoryFilter({ value, onChange }: Props) {
             >
                 Tous
             </button>
-            {CATEGORIES.map((category) => (
+
+            {categories.map((category) => (
                 <button
-                    key={category}
+                    key={category.value}
                     type="button"
                     className="chip"
-                    aria-pressed={value === category}
-                    onClick={() => onChange(category)}
+                    aria-pressed={value === category.value}
+                    onClick={() => onChange(category.value)}
                 >
-                    {category}
+                    {category.label}
                 </button>
             ))}
         </div>

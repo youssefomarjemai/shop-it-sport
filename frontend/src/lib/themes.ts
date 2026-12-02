@@ -28,8 +28,8 @@ export const THEMES: Record<Theme, ThemeInfo> = {
         title: 'Natation',
         tagline: 'Lunettes et maillots : glissez sans résistance.',
     },
-    raquette: {
-        title: 'Raquette',
+    tennis: {
+        title: 'Tennis',
         tagline: 'Tennis et sports de raquette : frappez juste.',
     },
     accessoires: {

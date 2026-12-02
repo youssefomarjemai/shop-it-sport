@@ -16,6 +16,20 @@ interface Result {
     notFound?: boolean;
 }
 
+const API_BASE_URL = (
+    import.meta.env.VITE_API_URL || 'http://localhost:5000/api'
+).replace(/\/api\/?$/, '');
+
+function resolveModelUrl(model3D?: string): string | undefined {
+    if (!model3D) return undefined;
+
+    if (/^https?:\/\//i.test(model3D)) {
+        return model3D;
+    }
+
+    return `${API_BASE_URL}/${model3D.replace(/^\/+/, '')}`;
+}
+
 function ProductDetail({ id }: { id: string }) {
     const {
         cart,
@@ -58,11 +72,7 @@ function ProductDetail({ id }: { id: string }) {
     }, [id]);
 
     if (!result) {
-        return (
-            <p className="muted">
-                Chargement du produit…
-            </p>
-        );
+        return <p className="muted">Chargement du produit…</p>;
     }
 
     if (result.notFound) {
@@ -71,9 +81,7 @@ function ProductDetail({ id }: { id: string }) {
                 <Link to="/" className="back-link">
                     ← Retour au catalogue
                 </Link>
-
                 <h1>Produit introuvable</h1>
-
                 <p className="muted">
                     Ce produit n’existe pas ou n’est plus disponible.
                 </p>
@@ -87,18 +95,20 @@ function ProductDetail({ id }: { id: string }) {
                 <Link to="/" className="back-link">
                     ← Retour au catalogue
                 </Link>
-
                 <p className="alert error" role="alert">
-                    Impossible de charger le produit :
-                    {' '}
-                    {result.error}
+                    Impossible de charger le produit : {result.error}
                 </p>
             </section>
         );
     }
 
     const { product } = result;
-    const model = productModel(product.name);
+
+    // Priorité au fichier GLB uploadé depuis l'administration.
+    // Sinon, utiliser les anciens modèles prédéfinis.
+    const model =
+        resolveModelUrl(product.model3D) ||
+        productModel(product.name);
 
     const inCart =
         cart?.items.find(
@@ -106,10 +116,7 @@ function ProductDetail({ id }: { id: string }) {
         )?.quantity ?? 0;
 
     const available = Math.max(product.stock - inCart, 0);
-    const selected = Math.min(
-        quantity,
-        Math.max(available, 1)
-    );
+    const selected = Math.min(quantity, Math.max(available, 1));
 
     const handleAdd = async () => {
         if (adding || available === 0) return;
@@ -124,9 +131,7 @@ function ProductDetail({ id }: { id: string }) {
                 setQuantity(1);
                 setAdded(true);
 
-                window.setTimeout(() => {
-                    setAdded(false);
-                }, 2000);
+                window.setTimeout(() => setAdded(false), 2000);
             }
         } finally {
             setAdding(false);
@@ -152,9 +157,7 @@ function ProductDetail({ id }: { id: string }) {
                             alt={product.name}
                         />
                     ) : (
-                        <span>
-                            {product.name.charAt(0)}
-                        </span>
+                        <span>{product.name.charAt(0)}</span>
                     )}
                 </div>
 
@@ -172,9 +175,7 @@ function ProductDetail({ id }: { id: string }) {
                     <p>{product.description}</p>
 
                     {product.stock === 0 ? (
-                        <p className="badge out">
-                            Rupture de stock
-                        </p>
+                        <p className="badge out">Rupture de stock</p>
                     ) : (
                         <p className="muted">
                             {product.stock} en stock
@@ -186,7 +187,6 @@ function ProductDetail({ id }: { id: string }) {
                     {cartError && (
                         <p className="alert error" role="alert">
                             {cartError}{' '}
-
                             <button
                                 className="link-button"
                                 onClick={clearError}
@@ -206,24 +206,18 @@ function ProductDetail({ id }: { id: string }) {
                                 className="btn secondary"
                                 aria-label="Diminuer la quantité"
                                 disabled={selected <= 1}
-                                onClick={() =>
-                                    setQuantity(selected - 1)
-                                }
+                                onClick={() => setQuantity(selected - 1)}
                             >
                                 −
                             </button>
 
-                            <span aria-live="polite">
-                                {selected}
-                            </span>
+                            <span aria-live="polite">{selected}</span>
 
                             <button
                                 className="btn secondary"
                                 aria-label="Augmenter la quantité"
                                 disabled={selected >= available}
-                                onClick={() =>
-                                    setQuantity(selected + 1)
-                                }
+                                onClick={() => setQuantity(selected + 1)}
                             >
                                 +
                             </button>
@@ -248,11 +242,8 @@ function ProductDetail({ id }: { id: string }) {
 
                     {added && (
                         <p className="alert success" role="status">
-                            Produit ajouté au panier.
-                            {' '}
-                            <Link to="/cart">
-                                Voir le panier
-                            </Link>
+                            Produit ajouté au panier.{' '}
+                            <Link to="/cart">Voir le panier</Link>
                         </p>
                     )}
                 </div>

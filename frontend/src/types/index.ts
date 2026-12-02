@@ -3,11 +3,11 @@ export const CATEGORIES = [
     'running',
     'fitness',
     'natation',
-    'raquette',
+    'tennis',
     'accessoires',
 ] as const;
 
-export type Category = (typeof CATEGORIES)[number];
+export type Category = string;
 
 export interface Product {
     _id: string;
@@ -17,6 +17,7 @@ export interface Product {
     category: Category;
     stock: number;
     image: string;
+    model3D?: string;
     createdAt: string;
     updatedAt: string;
 }

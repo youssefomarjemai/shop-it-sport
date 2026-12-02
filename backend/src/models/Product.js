@@ -1,13 +1,5 @@
-const mongoose = require('mongoose');
 
-const CATEGORIES = [
-    'football',
-    'running',
-    'fitness',
-    'natation',
-    'raquette',
-    'accessoires',
-];
+const mongoose = require('mongoose');
 
 const productSchema = new mongoose.Schema(
     {
@@ -32,10 +24,8 @@ const productSchema = new mongoose.Schema(
         category: {
             type: String,
             required: [true, 'La catégorie est obligatoire'],
-            enum: {
-                values: CATEGORIES,
-                message: 'Catégorie invalide : {VALUE}',
-            },
+            trim: true,
+            lowercase: true,
             index: true,
         },
         stock: {
@@ -52,9 +42,13 @@ const productSchema = new mongoose.Schema(
             default: '',
             trim: true,
         },
+        model3D: {
+            type: String,
+            default: '',
+            trim: true,
+        },
     },
     { timestamps: true }
 );
 
 module.exports = mongoose.model('Product', productSchema);
-module.exports.CATEGORIES = CATEGORIES;

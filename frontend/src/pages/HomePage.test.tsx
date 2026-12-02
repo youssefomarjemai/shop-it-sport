@@ -102,7 +102,7 @@ describe('HomePage', () => {
         vi.mocked(fetchProducts).mockResolvedValue(result([ballon]));
         renderHome();
 
-        await user.click(screen.getByRole('button', { name: 'natation' }));
+        await user.click(screen.getByRole('button', { name: /natation/i }));
 
         await waitFor(() =>
             expect(fetchProducts).toHaveBeenLastCalledWith({

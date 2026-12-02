@@ -1,3 +1,4 @@
+
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { fetchProducts } from '../api/products';
@@ -9,6 +10,9 @@ import SearchBar from '../components/SearchBar';
 import { useCart } from '../context/useCart';
 import { CATEGORIES, type Category, type PaginatedProducts } from '../types';
 import { useSportTheme } from '../hooks/useSportTheme';
+import { fetchSports } from '../api/sports';
+import type { Sport } from '../api/sports';
+
 const PAGE_SIZE = 8;
 
 interface FetchResult {
@@ -20,15 +24,59 @@ interface FetchResult {
 export default function HomePage() {
     const { error: cartError, clearError } = useCart();
     const [params, setParams] = useSearchParams();
+    const [sports, setSports] = useState<Sport[]>([]);
 
-    // Les filtres vivent dans l'adresse : lien partageable, bouton retour et F5 fonctionnent
-    const rawCategory = params.get('category') ?? '';
-    const category: Category | '' = CATEGORIES.includes(rawCategory as Category)
-        ? (rawCategory as Category)
-        : '';
+    useEffect(() => {
+        let cancelled = false;
+
+        fetchSports()
+            .then((data) => {
+                if (!cancelled) {
+                    setSports(data);
+                }
+            })
+            .catch((error) => {
+                console.error('Erreur de chargement des sports :', error);
+            });
+
+        return () => {
+            cancelled = true;
+        };
+    }, []);
+
+    const categoryOptions = [
+        ...CATEGORIES.map((category) => ({
+            value: category,
+            label: category.charAt(0).toUpperCase() + category.slice(1),
+        })),
+        ...sports
+            .filter(
+                (sport) =>
+                    !CATEGORIES.includes(
+                        sport.slug as typeof CATEGORIES[number]
+                    )
+            )
+            .map((sport) => ({
+                value: sport.slug,
+                label: sport.name,
+            })),
+    ];
+
+    // Les filtres vivent dans l'adresse pour permettre le partage,
+    // le retour navigateur et le rechargement de la page.
+    const requestedCategory = params.get('category') ?? '';
+
+    const category: Category | '' =
+        requestedCategory === '' ||
+            CATEGORIES.includes(requestedCategory as typeof CATEGORIES[number]) ||
+            sports.some((sport) => sport.slug === requestedCategory)
+            ? requestedCategory
+            : '';
     const search = params.get('search') ?? '';
     const page = Math.max(1, Number(params.get('page')) || 1);
+
     const requestKey = `${category}|${search}|${page}`;
+
     useSportTheme(category || 'default');
 
     const [result, setResult] = useState<FetchResult | null>(null);
@@ -38,10 +86,15 @@ export default function HomePage() {
             setParams(
                 (previous) => {
                     const next = new URLSearchParams(previous);
+
                     Object.entries(changes).forEach(([key, value]) => {
-                        if (value) next.set(key, value);
-                        else next.delete(key);
+                        if (value) {
+                            next.set(key, value);
+                        } else {
+                            next.delete(key);
+                        }
                     });
+
                     return next;
                 },
                 { replace: true }
@@ -52,13 +105,30 @@ export default function HomePage() {
 
     useEffect(() => {
         let cancelled = false;
-        fetchProducts({ category, search, page, limit: PAGE_SIZE })
+
+        fetchProducts({
+            category,
+            search,
+            page,
+            limit: PAGE_SIZE,
+        })
             .then((data) => {
-                if (!cancelled) setResult({ key: requestKey, data });
+                if (!cancelled) {
+                    setResult({
+                        key: requestKey,
+                        data,
+                    });
+                }
             })
             .catch((err) => {
-                if (!cancelled) setResult({ key: requestKey, error: getErrorMessage(err) });
+                if (!cancelled) {
+                    setResult({
+                        key: requestKey,
+                        error: getErrorMessage(err),
+                    });
+                }
             });
+
         return () => {
             cancelled = true;
         };
@@ -67,16 +137,31 @@ export default function HomePage() {
     const handleSearch = useCallback(
         (value: string) => {
             if (value === search) return;
-            updateParams({ search: value, page: '' });
+
+            updateParams({
+                search: value,
+                page: '',
+            });
         },
         [search, updateParams]
     );
 
-    const handleCategory = (value: Category | '') => updateParams({ category: value, page: '' });
+    const handleCategory = (value: Category | '') => {
+        updateParams({
+            category: value,
+            page: '',
+        });
+    };
 
     const handlePage = (value: number) => {
-        updateParams({ page: value === 1 ? '' : String(value) });
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        updateParams({
+            page: value === 1 ? '' : String(value),
+        });
+
+        window.scrollTo({
+            top: 0,
+            behavior: 'smooth',
+        });
     };
 
     const loading = result?.key !== requestKey;
@@ -88,14 +173,25 @@ export default function HomePage() {
             <h1>Catalogue</h1>
 
             <div className="toolbar">
-                <SearchBar initialValue={search} onSearch={handleSearch} />
-                <CategoryFilter value={category} onChange={handleCategory} />
+                <SearchBar
+                    initialValue={search}
+                    onSearch={handleSearch}
+                />
+
+                <CategoryFilter
+                    value={category}
+                    onChange={handleCategory}
+                    categories={categoryOptions}
+                />
             </div>
 
             {cartError && (
                 <p className="alert error" role="alert">
                     {cartError}{' '}
-                    <button className="link-button" onClick={clearError}>
+                    <button
+                        className="link-button"
+                        onClick={clearError}
+                    >
                         Fermer
                     </button>
                 </p>
@@ -107,7 +203,11 @@ export default function HomePage() {
                 </p>
             )}
 
-            {!data && !failure && <p className="muted">Chargement du catalogue...</p>}
+            {!data && !failure && (
+                <p className="muted">
+                    Chargement du catalogue...
+                </p>
+            )}
 
             {data && !failure && (
                 <>
@@ -119,20 +219,33 @@ export default function HomePage() {
                         <p className="alert">
                             Aucun produit ne correspond à votre recherche.{' '}
                             {page > 1 && (
-                                <button className="link-button" onClick={() => handlePage(1)}>
+                                <button
+                                    className="link-button"
+                                    onClick={() => handlePage(1)}
+                                >
                                     Revenir à la première page
                                 </button>
                             )}
                         </p>
                     ) : (
-                        <div className={`grid${loading ? ' is-loading' : ''}`} aria-busy={loading}>
+                        <div
+                            className={`grid${loading ? ' is-loading' : ''}`}
+                            aria-busy={loading}
+                        >
                             {data.data.map((product) => (
-                                <ProductCard key={product._id} product={product} />
+                                <ProductCard
+                                    key={product._id}
+                                    product={product}
+                                />
                             ))}
                         </div>
                     )}
 
-                    <Pagination page={data.page} totalPages={data.totalPages} onChange={handlePage} />
+                    <Pagination
+                        page={data.page}
+                        totalPages={data.totalPages}
+                        onChange={handlePage}
+                    />
                 </>
             )}
         </section>

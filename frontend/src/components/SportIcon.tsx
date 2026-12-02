@@ -82,7 +82,7 @@ function Shapes({ sport }: { sport: Category }) {
                     />
                 </>
             );
-        case 'raquette':
+        case 'tennis':
             return (
                 <>
                     <ellipse className="stroke-accent" cx="50" cy="34" rx="24" ry="30" strokeWidth="6" />
