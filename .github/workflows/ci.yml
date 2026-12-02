@@ -61,7 +61,7 @@ jobs:
       - name: Run backend tests
         run: npm test
         env:
-          MONGODB_URI: mongodb://127.0.0.1:27017/techstore?retryWrites=true
+          MONGODB_URI: mongodb://127.0.0.1:27017/techstore_test?retryWrites=true
           CLIENT_URL: http://localhost:5173
 
   frontend:
