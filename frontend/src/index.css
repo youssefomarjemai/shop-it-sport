@@ -986,3 +986,283 @@ html[data-sport='accessoires'] .scene-accessoires {
     animation: none !important;
   }
 }
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+
+  margin-bottom: 24px;
+  padding: 10px 16px;
+
+  color: var(--text);
+  background: var(--surface);
+
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-decoration: none;
+
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.2s ease;
+}
+
+.back-link:hover {
+  background: var(--surface-strong);
+  border-color: var(--bg-glow-1);
+  transform: translateX(-3px);
+}
+
+.back-link:focus-visible {
+  outline: 2px solid var(--bg-glow-1);
+  outline-offset: 3px;
+}
+/* =========================================
+   SHOP-IT SPORT — BUTTONS
+========================================= */
+
+:root {
+  --button-primary: #22d3ee;
+  --button-primary-hover: #06b6d4;
+  --button-primary-text: #07111f;
+
+  --button-secondary-bg: rgba(255, 255, 255, 0.06);
+  --button-secondary-hover: rgba(255, 255, 255, 0.12);
+  --button-border: rgba(255, 255, 255, 0.14);
+}
+
+/* Bouton principal */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+
+  min-height: 42px;
+  padding: 11px 18px;
+
+  background: var(--button-primary);
+  color: var(--button-primary-text);
+
+  border: 1px solid transparent;
+  border-radius: 12px;
+
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 700;
+  text-decoration: none;
+
+  cursor: pointer;
+
+  transition:
+    background 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.2s ease;
+}
+
+/* Survol du bouton principal */
+.btn:hover:not(:disabled) {
+  background: var(--button-primary-hover);
+  box-shadow: 0 0 18px rgba(34, 211, 238, 0.18);
+  transform: translateY(-2px);
+}
+
+/* Clic */
+.btn:active:not(:disabled) {
+  transform: translateY(0);
+  box-shadow: none;
+}
+
+/* Bouton désactivé */
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+/* Boutons secondaires */
+.btn.secondary {
+  background: var(--button-secondary-bg);
+  color: var(--text);
+
+  border: 1px solid var(--button-border);
+}
+
+/* Survol secondaire */
+.btn.secondary:hover:not(:disabled) {
+  background: var(--button-secondary-hover);
+  border-color: var(--button-primary);
+  color: var(--button-primary);
+  box-shadow: none;
+}
+
+/* Focus clavier */
+.btn:focus-visible,
+.link-button:focus-visible {
+  outline: 2px solid var(--button-primary);
+  outline-offset: 3px;
+}
+
+/* Bouton discret de fermeture d'erreur */
+.link-button {
+  padding: 4px 8px;
+
+  background: transparent;
+  color: var(--button-primary);
+
+  border: none;
+  border-radius: 6px;
+
+  font: inherit;
+  font-weight: 600;
+
+  cursor: pointer;
+}
+
+.link-button:hover {
+  text-decoration: underline;
+}
+
+/* Boutons de quantité */
+.qty .btn {
+  min-width: 42px;
+  min-height: 42px;
+  padding: 8px;
+  border-radius: 10px;
+}
+
+/* Bouton Retour */
+.back-link {
+  color: var(--text);
+  border-color: var(--button-border);
+}
+
+.back-link:hover {
+  color: var(--button-primary);
+  border-color: var(--button-primary);
+}
+
+/* Respect des préférences de mouvement */
+@media (prefers-reduced-motion: reduce) {
+
+  .btn,
+  .back-link {
+    transition: none;
+  }
+
+  .btn:hover:not(:disabled),
+  .back-link:hover {
+    transform: none;
+  }
+}
+/* ===== Icône du panier ===== */
+
+.site-header nav .cart-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  position: relative;
+  padding: 9px 15px;
+  border: 1px solid rgba(34, 211, 238, 0.18);
+  border-radius: 14px;
+  background: rgba(34, 211, 238, 0.05);
+  color: var(--text);
+  text-decoration: none;
+  transition:
+    background 0.25s ease,
+    border-color 0.25s ease,
+    transform 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+.site-header nav .cart-link:hover {
+  background: rgba(34, 211, 238, 0.12);
+  border-color: rgba(34, 211, 238, 0.55);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(34, 211, 238, 0.12);
+}
+
+.site-header nav .cart-link.active {
+  background: rgba(34, 211, 238, 0.14);
+  border-color: rgba(34, 211, 238, 0.6);
+}
+
+.cart-icon {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  color: #22d3ee;
+  transition: transform 0.25s ease;
+}
+
+.site-header nav .cart-link:hover .cart-icon {
+  transform: scale(1.1);
+}
+
+.cart-label {
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.cart-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 21px;
+  height: 21px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #22d3ee;
+  color: #07111f;
+  font-size: 0.72rem;
+  font-weight: 800;
+  line-height: 1;
+  box-shadow: 0 0 12px rgba(34, 211, 238, 0.35);
+  animation: cartBadgeAppear 0.25s ease;
+}
+
+@keyframes cartBadgeAppear {
+  from {
+    opacity: 0;
+    transform: scale(0.65);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (max-width: 480px) {
+  .site-header nav .cart-link {
+    gap: 6px;
+    padding: 8px 10px;
+  }
+
+  .cart-icon {
+    width: 20px;
+    height: 20px;
+  }
+
+  .cart-label {
+    font-size: 0.85rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cart-count {
+    animation: none;
+  }
+
+  .site-header nav .cart-link,
+  .cart-icon {
+    transition: none;
+  }
+}

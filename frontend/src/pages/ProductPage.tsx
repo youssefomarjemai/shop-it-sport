@@ -17,7 +17,13 @@ interface Result {
 }
 
 function ProductDetail({ id }: { id: string }) {
-    const { cart, addItem, error: cartError, clearError } = useCart();
+    const {
+        cart,
+        addItem,
+        error: cartError,
+        clearError,
+    } = useCart();
+
     const [result, setResult] = useState<Result | null>(null);
     const [quantity, setQuantity] = useState(1);
     const [adding, setAdding] = useState(false);
@@ -28,11 +34,16 @@ function ProductDetail({ id }: { id: string }) {
 
         fetchProduct(id)
             .then((product) => {
-                if (!cancelled) setResult({ product });
+                if (!cancelled) {
+                    setResult({ product });
+                }
             })
             .catch((err) => {
                 if (cancelled) return;
-                const status = axios.isAxiosError(err) ? err.response?.status : undefined;
+
+                const status = axios.isAxiosError(err)
+                    ? err.response?.status
+                    : undefined;
 
                 setResult(
                     status === 404 || status === 400
@@ -46,25 +57,43 @@ function ProductDetail({ id }: { id: string }) {
         };
     }, [id]);
 
-    if (!result) return <p className="muted">Chargement du produit...</p>;
+    if (!result) {
+        return (
+            <p className="muted">
+                Chargement du produit…
+            </p>
+        );
+    }
 
     if (result.notFound) {
         return (
             <section>
-                <h1>Produit introuvable</h1>
-                <p className="muted">Ce produit n’existe pas ou n’est plus proposé.</p>
-                <Link to="/" className="btn secondary">
-                    Retour au catalogue
+                <Link to="/" className="back-link">
+                    ← Retour au catalogue
                 </Link>
+
+                <h1>Produit introuvable</h1>
+
+                <p className="muted">
+                    Ce produit n’existe pas ou n’est plus disponible.
+                </p>
             </section>
         );
     }
 
     if (result.error || !result.product) {
         return (
-            <p className="alert error" role="alert">
-                Erreur : {result.error}
-            </p>
+            <section>
+                <Link to="/" className="back-link">
+                    ← Retour au catalogue
+                </Link>
+
+                <p className="alert error" role="alert">
+                    Impossible de charger le produit :
+                    {' '}
+                    {result.error}
+                </p>
+            </section>
         );
     }
 
@@ -72,20 +101,35 @@ function ProductDetail({ id }: { id: string }) {
     const model = productModel(product.name);
 
     const inCart =
-        cart?.items.find((item) => item.product._id === product._id)?.quantity ?? 0;
+        cart?.items.find(
+            (item) => item.product._id === product._id
+        )?.quantity ?? 0;
 
     const available = Math.max(product.stock - inCart, 0);
-    const selected = Math.min(quantity, Math.max(available, 1));
+    const selected = Math.min(
+        quantity,
+        Math.max(available, 1)
+    );
 
     const handleAdd = async () => {
-        setAdding(true);
-        const ok = await addItem(product._id, selected);
-        setAdding(false);
+        if (adding || available === 0) return;
 
-        if (ok) {
-            setQuantity(1);
-            setAdded(true);
-            setTimeout(() => setAdded(false), 2000);
+        setAdding(true);
+        setAdded(false);
+
+        try {
+            const success = await addItem(product._id, selected);
+
+            if (success) {
+                setQuantity(1);
+                setAdded(true);
+
+                window.setTimeout(() => {
+                    setAdded(false);
+                }, 2000);
+            }
+        } finally {
+            setAdding(false);
         }
     };
 
@@ -98,56 +142,88 @@ function ProductDetail({ id }: { id: string }) {
             <div className="detail">
                 <div className="detail-media">
                     {model ? (
-                        <Hologram3D src={model} alt={product.name} />
+                        <Hologram3D
+                            src={model}
+                            alt={product.name}
+                        />
                     ) : product.image ? (
-                        <img src={product.image} alt={product.name} />
+                        <img
+                            src={product.image}
+                            alt={product.name}
+                        />
                     ) : (
-                        <span>{product.name.charAt(0)}</span>
+                        <span>
+                            {product.name.charAt(0)}
+                        </span>
                     )}
                 </div>
 
                 <div className="detail-info">
-                    <span className="badge category">{product.category}</span>
+                    <span className="badge category">
+                        {product.category}
+                    </span>
+
                     <h1>{product.name}</h1>
-                    <p className="price detail-price">{formatPrice(product.price)}</p>
+
+                    <p className="price detail-price">
+                        {formatPrice(product.price)}
+                    </p>
+
                     <p>{product.description}</p>
 
                     {product.stock === 0 ? (
-                        <p className="badge out">Rupture de stock</p>
+                        <p className="badge out">
+                            Rupture de stock
+                        </p>
                     ) : (
                         <p className="muted">
                             {product.stock} en stock
-                            {inCart > 0 && ` · déjà ${inCart} dans votre panier`}
+                            {inCart > 0 &&
+                                ` · ${inCart} déjà dans votre panier`}
                         </p>
                     )}
 
                     {cartError && (
                         <p className="alert error" role="alert">
                             {cartError}{' '}
-                            <button className="link-button" onClick={clearError}>
+
+                            <button
+                                className="link-button"
+                                onClick={clearError}
+                            >
                                 Fermer
                             </button>
                         </p>
                     )}
 
                     <div className="detail-actions">
-                        <div className="qty" role="group" aria-label="Quantité">
+                        <div
+                            className="qty"
+                            role="group"
+                            aria-label="Quantité"
+                        >
                             <button
                                 className="btn secondary"
                                 aria-label="Diminuer la quantité"
                                 disabled={selected <= 1}
-                                onClick={() => setQuantity(selected - 1)}
+                                onClick={() =>
+                                    setQuantity(selected - 1)
+                                }
                             >
                                 −
                             </button>
 
-                            <span aria-live="polite">{selected}</span>
+                            <span aria-live="polite">
+                                {selected}
+                            </span>
 
                             <button
                                 className="btn secondary"
                                 aria-label="Augmenter la quantité"
                                 disabled={selected >= available}
-                                onClick={() => setQuantity(selected + 1)}
+                                onClick={() =>
+                                    setQuantity(selected + 1)
+                                }
                             >
                                 +
                             </button>
@@ -163,16 +239,20 @@ function ProductDetail({ id }: { id: string }) {
                                     ? 'Rupture de stock'
                                     : 'Stock maximal atteint'
                                 : adding
-                                    ? 'Ajout...'
+                                    ? 'Ajout en cours…'
                                     : added
-                                        ? 'Ajouté ✓'
+                                        ? 'Ajouté au panier ✓'
                                         : 'Ajouter au panier'}
                         </button>
                     </div>
 
                     {added && (
                         <p className="alert success" role="status">
-                            Produit ajouté. <Link to="/cart">Voir le panier</Link>
+                            Produit ajouté au panier.
+                            {' '}
+                            <Link to="/cart">
+                                Voir le panier
+                            </Link>
                         </p>
                     )}
                 </div>
