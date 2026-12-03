@@ -12,12 +12,14 @@ const errorHandler = (err, req, res, next) => {
     if (err instanceof multer.MulterError) {
         if (err.code === 'LIMIT_FILE_SIZE') {
             return res.status(400).json({
-                message: 'Le modèle 3D ne doit pas dépasser 30 Mo.',
+                message: err.field === 'imageFile'
+                    ? 'L’image ne doit pas dépasser 5 Mo.'
+                    : 'Le modèle 3D ne doit pas dépasser 45 Mo.',
             });
         }
 
         return res.status(400).json({
-            message: 'Erreur lors du téléversement du modèle 3D.',
+            message: 'Erreur lors du téléversement des fichiers produit.',
         });
     }
 
@@ -49,10 +51,23 @@ const errorHandler = (err, req, res, next) => {
         });
     }
 
-    console.error(err);
+    const statusCode = err.status || err.statusCode || 500;
 
-    return res.status(err.status || 500).json({
-        message: err.message || 'Erreur serveur',
+    if (statusCode >= 500) {
+        console.error('Erreur interne API', {
+            method: req.method,
+            path: req.path,
+            name: err.name,
+            code: err.code,
+        });
+
+        return res.status(statusCode).json({
+            message: 'Erreur serveur',
+        });
+    }
+
+    return res.status(statusCode).json({
+        message: err.message || 'Erreur de requête',
     });
 };
 

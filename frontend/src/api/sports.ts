@@ -15,6 +15,17 @@ export interface SportPayload {
     description: string;
 }
 
+const SPORTS_CACHE_TTL_MS = 30_000;
+let cachedSports: { data: Sport[]; expiresAt: number } | null = null;
+let sportsRequest: Promise<Sport[]> | null = null;
+let sportsCacheGeneration = 0;
+
+export function invalidateSportsCache() {
+    cachedSports = null;
+    sportsCacheGeneration += 1;
+    sportsRequest = null;
+}
+
 function createSportFormData(
     sport: SportPayload,
     videoFile?: File | null
@@ -32,8 +43,29 @@ function createSportFormData(
 }
 
 export async function fetchSports(): Promise<Sport[]> {
-    const { data } = await api.get<Sport[]>('/sports');
-    return data;
+    if (cachedSports && cachedSports.expiresAt > Date.now()) {
+        return cachedSports.data;
+    }
+
+    if (sportsRequest) return sportsRequest;
+
+    const requestGeneration = sportsCacheGeneration;
+    const request = api.get<Sport[]>('/sports')
+        .then(({ data }) => {
+            if (requestGeneration === sportsCacheGeneration) {
+                cachedSports = {
+                    data,
+                    expiresAt: Date.now() + SPORTS_CACHE_TTL_MS,
+                };
+            }
+            return data;
+        })
+        .finally(() => {
+            if (sportsRequest === request) sportsRequest = null;
+        });
+
+    sportsRequest = request;
+    return request;
 }
 
 export async function createSport(
@@ -43,6 +75,7 @@ export async function createSport(
     const formData = createSportFormData(sport, videoFile);
 
     const { data } = await api.post<Sport>('/sports', formData);
+    invalidateSportsCache();
     return data;
 }
 
@@ -58,6 +91,7 @@ export async function updateSport(
         formData
     );
 
+    invalidateSportsCache();
     return data;
 }
 
@@ -66,5 +100,6 @@ export async function deleteSport(id: string) {
         `/sports/${id}`
     );
 
+    invalidateSportsCache();
     return data;
 }

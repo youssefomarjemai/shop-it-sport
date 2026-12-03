@@ -84,6 +84,16 @@ export default function ProductCard({ product }: { product: Product }) {
                     <ProductThumb3D
                         src={model}
                         alt={product.name}
+                        poster={product.image || undefined}
+                    />
+                ) : product.image ? (
+                    <img
+                        src={product.image}
+                        alt={product.name}
+                        width="600"
+                        height="450"
+                        loading="lazy"
+                        decoding="async"
                     />
                 ) : (
                     <span>{product.name.charAt(0)}</span>

@@ -45,26 +45,35 @@ async function deleteFile(filePath) {
 async function deletePublicFile(publicUrl) {
     if (typeof publicUrl !== 'string') return;
 
-    const marker = `/storage/v1/object/public/${bucket}/`;
-    const markerIndex = publicUrl.indexOf(marker);
+    let url;
+    let configuredOrigin;
+    try {
+        url = new URL(publicUrl);
+        configuredOrigin = new URL(supabaseUrl).origin;
+    } catch {
+        return;
+    }
 
-    // Ne pas toucher aux anciennes URLs locales ou externes.
-    if (markerIndex === -1) return;
+    if (url.origin !== configuredOrigin) return;
+
+    const marker = `/storage/v1/object/public/${bucket}/`;
+    if (!url.pathname.startsWith(marker)) return;
 
     let filePath;
 
     try {
         filePath = decodeURIComponent(
-            publicUrl.slice(markerIndex + marker.length)
+            url.pathname.slice(marker.length)
         );
     } catch {
         return;
     }
 
-    // Autoriser uniquement les fichiers du dossier models ou videos.
+    // Autoriser uniquement les médias gérés par l'application.
     if (
         !filePath.startsWith('models/') &&
-        !filePath.startsWith('videos/')
+        !filePath.startsWith('videos/') &&
+        !filePath.startsWith('images/')
     ) {
         return;
     }

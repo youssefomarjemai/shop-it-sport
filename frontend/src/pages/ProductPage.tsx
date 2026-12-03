@@ -150,11 +150,16 @@ function ProductDetail({ id }: { id: string }) {
                         <Hologram3D
                             src={model}
                             alt={product.name}
+                            poster={product.image || undefined}
                         />
                     ) : product.image ? (
                         <img
                             src={product.image}
                             alt={product.name}
+                            width="800"
+                            height="800"
+                            fetchPriority="high"
+                            decoding="async"
                         />
                     ) : (
                         <span>{product.name.charAt(0)}</span>

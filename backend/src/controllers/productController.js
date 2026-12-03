@@ -18,6 +18,8 @@ const LEGACY_CATEGORIES = [
     'tennis',
     'accessoires',
 ];
+const PRODUCT_FIELDS =
+    '_id name description price category stock image model3D createdAt updatedAt';
 
 const isValidCategory = async (category) => {
     if (typeof category !== 'string') return false;
@@ -40,6 +42,48 @@ const isValidGLB = (buffer) =>
     buffer.readUInt32LE(4) === 2 &&
     buffer.readUInt32LE(8) === buffer.length;
 
+const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
+
+const isValidImage = (file) => {
+    if (!file || !Buffer.isBuffer(file.buffer) || file.size > MAX_IMAGE_SIZE) {
+        return false;
+    }
+
+    const extension = file.originalname.toLowerCase().match(/\.(jpe?g|png|webp)$/)?.[1];
+    if (!extension) return false;
+
+    if (file.mimetype === 'image/jpeg') {
+        return (
+            ['jpg', 'jpeg'].includes(extension) &&
+            file.buffer.length >= 3 &&
+            file.buffer[0] === 0xff &&
+            file.buffer[1] === 0xd8 &&
+            file.buffer[2] === 0xff
+        );
+    }
+
+    if (file.mimetype === 'image/png') {
+        return (
+            extension === 'png' &&
+            file.buffer.length >= 8 &&
+            file.buffer.subarray(0, 8).equals(
+                Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
+            )
+        );
+    }
+
+    if (file.mimetype === 'image/webp') {
+        return (
+            extension === 'webp' &&
+            file.buffer.length >= 12 &&
+            file.buffer.toString('ascii', 0, 4) === 'RIFF' &&
+            file.buffer.toString('ascii', 8, 12) === 'WEBP'
+        );
+    }
+
+    return false;
+};
+
 const saveModel = async (file) => {
     if (!file) return '';
 
@@ -60,28 +104,78 @@ const saveModel = async (file) => {
     );
 };
 
-const deleteModelFile = async (modelUrl) => {
+const saveImage = async (file) => {
+    if (!file) return '';
+
+    if (!isValidImage(file)) {
+        const error = new Error(
+            'Image invalide : utilisez JPG, JPEG, PNG ou WEBP de 5 Mo maximum.'
+        );
+        error.status = 400;
+        throw error;
+    }
+
+    const extension = file.originalname
+        .toLowerCase()
+        .match(/\.(jpe?g|png|webp)$/)[1];
+    const filename = `${randomUUID()}.${extension}`;
+
+    return uploadFile(
+        `images/${filename}`,
+        file.buffer,
+        file.mimetype
+    );
+};
+
+const deleteMediaFile = async (mediaUrl, mediaType) => {
     try {
-        await deletePublicFile(modelUrl);
+        await deletePublicFile(mediaUrl);
     } catch (error) {
         console.error(
-            'Erreur suppression modèle Supabase :',
+            `Erreur suppression ${mediaType} Supabase :`,
             error.message
         );
     }
 };
 
+const getUploadedFile = (req, fieldName) =>
+    req.files?.[fieldName]?.[0];
+
 const getProducts = async (req, res, next) => {
     try {
         const { category, search } = req.query;
 
+        if (
+            (category !== undefined && typeof category !== 'string') ||
+            (search !== undefined && typeof search !== 'string')
+        ) {
+            return res.status(400).json({
+                message: 'Les filtres catégorie et recherche doivent être des chaînes de caractères.',
+            });
+        }
+
+        if (typeof search === 'string' && search.length > 120) {
+            return res.status(400).json({
+                message: 'La recherche ne peut pas dépasser 120 caractères.',
+            });
+        }
+
+        const pageValue =
+            typeof req.query.page === 'string'
+                ? parseInt(req.query.page, 10)
+                : 1;
+        const limitValue =
+            typeof req.query.limit === 'string'
+                ? parseInt(req.query.limit, 10)
+                : 12;
+
         const page = Math.max(
-            parseInt(req.query.page, 10) || 1,
+            pageValue || 1,
             1
         );
 
         const limit = Math.min(
-            Math.max(parseInt(req.query.limit, 10) || 12, 1),
+            Math.max(limitValue || 12, 1),
             50
         );
 
@@ -98,9 +192,11 @@ const getProducts = async (req, res, next) => {
 
         const [data, total] = await Promise.all([
             Product.find(filter)
+                .select(PRODUCT_FIELDS)
                 .sort({ createdAt: -1 })
                 .skip((page - 1) * limit)
-                .limit(limit),
+                .limit(limit)
+                .lean(),
 
             Product.countDocuments(filter),
         ]);
@@ -125,7 +221,9 @@ const getProductById = async (req, res, next) => {
             });
         }
 
-        const product = await Product.findById(req.params.id);
+        const product = await Product.findById(req.params.id)
+            .select(PRODUCT_FIELDS)
+            .lean();
 
         if (!product) {
             return res.status(404).json({
@@ -141,6 +239,7 @@ const getProductById = async (req, res, next) => {
 
 const createProduct = async (req, res, next) => {
     let modelUrl = '';
+    let imageUrl = '';
     let productCreated = false;
 
     try {
@@ -159,7 +258,8 @@ const createProduct = async (req, res, next) => {
             });
         }
 
-        modelUrl = await saveModel(req.file);
+        modelUrl = await saveModel(getUploadedFile(req, 'model3D'));
+        imageUrl = await saveImage(getUploadedFile(req, 'imageFile'));
 
         const product = await Product.create({
             name,
@@ -167,7 +267,7 @@ const createProduct = async (req, res, next) => {
             price,
             category,
             stock: stock ?? 0,
-            image: image ?? '',
+            image: imageUrl || image || '',
             model3D: modelUrl,
         });
 
@@ -178,8 +278,12 @@ const createProduct = async (req, res, next) => {
             product,
         });
     } catch (err) {
+        if (imageUrl && !productCreated) {
+            await deleteMediaFile(imageUrl, 'image');
+        }
+
         if (modelUrl && !productCreated) {
-            await deleteModelFile(modelUrl);
+            await deleteMediaFile(modelUrl, 'modèle');
         }
 
         if (
@@ -198,6 +302,7 @@ const createProduct = async (req, res, next) => {
 
 const updateProduct = async (req, res, next) => {
     let newModelUrl = '';
+    let newImageUrl = '';
     let productUpdated = false;
 
     try {
@@ -216,6 +321,7 @@ const updateProduct = async (req, res, next) => {
         }
 
         const oldModelUrl = product.model3D;
+        const oldImageUrl = product.image;
 
         const allowedFields = [
             'name',
@@ -243,9 +349,20 @@ const updateProduct = async (req, res, next) => {
             });
         }
 
-        if (req.file) {
-            newModelUrl = await saveModel(req.file);
+        if (req.body.image !== undefined) {
+            updates.image = req.body.image;
+        }
+
+        const modelFile = getUploadedFile(req, 'model3D');
+        if (modelFile) {
+            newModelUrl = await saveModel(modelFile);
             updates.model3D = newModelUrl;
+        }
+
+        const imageFile = getUploadedFile(req, 'imageFile');
+        if (imageFile) {
+            newImageUrl = await saveImage(imageFile);
+            updates.image = newImageUrl;
         }
 
         if (Object.keys(updates).length === 0) {
@@ -264,7 +381,15 @@ const updateProduct = async (req, res, next) => {
             oldModelUrl &&
             oldModelUrl !== newModelUrl
         ) {
-            await deleteModelFile(oldModelUrl);
+            await deleteMediaFile(oldModelUrl, 'modèle');
+        }
+
+        if (
+            updates.image !== undefined &&
+            oldImageUrl &&
+            oldImageUrl !== updates.image
+        ) {
+            await deleteMediaFile(oldImageUrl, 'image');
         }
 
         res.json({
@@ -272,8 +397,12 @@ const updateProduct = async (req, res, next) => {
             product,
         });
     } catch (err) {
+        if (newImageUrl && !productUpdated) {
+            await deleteMediaFile(newImageUrl, 'image');
+        }
+
         if (newModelUrl && !productUpdated) {
-            await deleteModelFile(newModelUrl);
+            await deleteMediaFile(newModelUrl, 'modèle');
         }
 
         if (
@@ -306,7 +435,10 @@ const deleteProduct = async (req, res, next) => {
             });
         }
 
-        await deleteModelFile(product.model3D);
+        await Promise.all([
+            deleteMediaFile(product.model3D, 'modèle'),
+            deleteMediaFile(product.image, 'image'),
+        ]);
 
         res.json({
             message: 'Produit supprimé avec succès',

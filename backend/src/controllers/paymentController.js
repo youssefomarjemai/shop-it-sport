@@ -10,7 +10,10 @@ const MIN_AMOUNT_CENTS = 50; // minimum accepté par Stripe : 0,50 EUR
 // POST /api/payments/create-intent
 const createPaymentIntent = async (req, res, next) => {
     try {
-        const cart = await Cart.findOne({ sessionId: req.sessionId }).populate('items.product');
+        const cart = await Cart.findOne({ sessionId: req.sessionId }).populate(
+            'items.product',
+            'name price stock'
+        );
         const lines = cart ? cart.items.filter((line) => line.product) : [];
 
         if (lines.length === 0) {
@@ -100,7 +103,8 @@ const getMyOrders = async (req, res, next) => {
     try {
         const orders = await Order.find({ user: req.user._id })
             .select('_id status totalAmount currency items createdAt updatedAt')
-            .sort({ createdAt: -1 });
+            .sort({ createdAt: -1 })
+            .lean();
 
         res.json({ orders });
     } catch (err) {
@@ -113,7 +117,10 @@ const getOrder = async (req, res, next) => {
         if (!mongoose.isValidObjectId(req.params.id)) {
             return res.status(400).json({ message: 'Identifiant invalide' });
         }
-        const order = await Order.findOne({ _id: req.params.id, sessionId: req.sessionId });
+        const order = await Order.findOne({
+            _id: req.params.id,
+            sessionId: req.sessionId,
+        }).lean();
         if (!order) {
             return res.status(404).json({ message: 'Commande introuvable' });
         }

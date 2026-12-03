@@ -1,4 +1,3 @@
-
 const express = require('express');
 
 const {
@@ -10,7 +9,7 @@ const {
 } = require('../controllers/productController');
 
 const { requireAuth, requireAdmin } = require('../middleware/auth');
-const uploadModel = require('../middleware/uploadModel');
+const uploadProductFiles = require('../middleware/uploadImage');
 
 const router = express.Router();
 
@@ -23,7 +22,7 @@ router.post(
     '/',
     requireAuth,
     requireAdmin,
-    uploadModel.single('model3D'),
+    uploadProductFiles,
     createProduct
 );
 
@@ -31,7 +30,7 @@ router.put(
     '/:id',
     requireAuth,
     requireAdmin,
-    uploadModel.single('model3D'),
+    uploadProductFiles,
     updateProduct
 );
 

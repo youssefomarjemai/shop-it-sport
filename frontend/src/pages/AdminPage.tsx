@@ -17,6 +17,7 @@ import { fetchSports } from '../api/sports';
 import type { Sport } from '../api/sports';
 
 const MAX_MODEL_SIZE = 30 * 1024 * 1024;
+const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
 
 const emptyForm = (): ProductPayload => ({
     name: '',
@@ -43,6 +44,8 @@ export default function AdminPage() {
     const [editingId, setEditingId] = useState<string | null>(null);
     const [modelFile, setModelFile] = useState<File | null>(null);
     const [modelPreviewUrl, setModelPreviewUrl] = useState('');
+    const [imageFile, setImageFile] = useState<File | null>(null);
+    const [imagePreviewUrl, setImagePreviewUrl] = useState('');
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
@@ -124,6 +127,12 @@ export default function AdminPage() {
         return () => URL.revokeObjectURL(modelPreviewUrl);
     }, [modelPreviewUrl]);
 
+    useEffect(() => {
+        if (!imagePreviewUrl) return;
+
+        return () => URL.revokeObjectURL(imagePreviewUrl);
+    }, [imagePreviewUrl]);
+
     const handleChange = (
         event: ChangeEvent<
             HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
@@ -164,11 +173,40 @@ export default function AdminPage() {
         setModelPreviewUrl(URL.createObjectURL(file));
     };
 
+    const handleImageChange = (event: ChangeEvent<HTMLInputElement>) => {
+        const file = event.target.files?.[0];
+
+        if (!file) return;
+
+        const validExtension = /\.(jpe?g|png|webp)$/i.test(file.name);
+        const validMime = ['image/jpeg', 'image/png', 'image/webp'].includes(
+            file.type
+        );
+
+        if (!validExtension || !validMime) {
+            setError('Format invalide : sélectionne une image JPG, PNG ou WEBP.');
+            event.target.value = '';
+            return;
+        }
+
+        if (file.size > MAX_IMAGE_SIZE) {
+            setError('L’image ne doit pas dépasser 5 Mo.');
+            event.target.value = '';
+            return;
+        }
+
+        setError('');
+        setImageFile(file);
+        setImagePreviewUrl(URL.createObjectURL(file));
+    };
+
     const resetForm = () => {
         setForm(emptyForm());
         setEditingId(null);
         setModelFile(null);
         setModelPreviewUrl('');
+        setImageFile(null);
+        setImagePreviewUrl('');
         setError('');
 
         const fileInput = document.getElementById(
@@ -176,6 +214,12 @@ export default function AdminPage() {
         ) as HTMLInputElement | null;
 
         if (fileInput) fileInput.value = '';
+
+        const imageInput = document.getElementById(
+            'imageFile'
+        ) as HTMLInputElement | null;
+
+        if (imageInput) imageInput.value = '';
     };
 
     const handleEdit = (product: Product) => {
@@ -191,8 +235,16 @@ export default function AdminPage() {
 
         setModelFile(null);
         setModelPreviewUrl('');
+        setImageFile(null);
+        setImagePreviewUrl('');
         setSuccess('');
         setError('');
+
+        const imageInput = document.getElementById(
+            'imageFile'
+        ) as HTMLInputElement | null;
+
+        if (imageInput) imageInput.value = '';
 
         window.scrollTo({ top: 0, behavior: 'smooth' });
     };
@@ -206,10 +258,10 @@ export default function AdminPage() {
 
         try {
             if (editingId) {
-                await updateProduct(editingId, form, modelFile);
+                await updateProduct(editingId, form, modelFile, imageFile);
                 setSuccess('Produit modifié avec succès.');
             } else {
-                await createProduct(form, modelFile);
+                await createProduct(form, modelFile, imageFile);
                 setSuccess('Produit ajouté avec succès.');
             }
 
@@ -255,6 +307,7 @@ export default function AdminPage() {
         : '';
 
     const displayedModelUrl = modelPreviewUrl || existingModelUrl;
+    const displayedImageUrl = imagePreviewUrl || form.image;
 
     useEffect(() => {
         if (!displayedModelUrl) return;
@@ -388,11 +441,34 @@ export default function AdminPage() {
                             />
                         </label>
 
-                        {form.image && (
+                        <label htmlFor="imageFile">
+                            Téléverser une image (JPG, JPEG, PNG ou WEBP)
+                        </label>
+                        <input
+                            id="imageFile"
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
+                            onChange={handleImageChange}
+                        />
+                        <small>
+                            Taille maximale : 5 Mo. Laissez vide pour conserver l’URL d’image existante.
+                        </small>
+
+                        {imageFile && (
+                            <p className="admin-model-filename">
+                                Image sélectionnée : {imageFile.name}
+                            </p>
+                        )}
+
+                        {displayedImageUrl && (
                             <img
                                 className="admin-image-preview"
-                                src={form.image}
+                                src={displayedImageUrl}
                                 alt="Aperçu du produit"
+                                width="320"
+                                height="240"
+                                loading="lazy"
+                                decoding="async"
                             />
                         )}
 
@@ -505,6 +581,10 @@ export default function AdminPage() {
                                                         <img
                                                             src={product.image}
                                                             alt=""
+                                                            width="43"
+                                                            height="43"
+                                                            loading="lazy"
+                                                            decoding="async"
                                                         />
                                                     ) : (
                                                         <div className="admin-no-image">

@@ -28,7 +28,10 @@ const findItem = (cart, productId) =>
 // GET /api/cart
 const getCart = async (req, res, next) => {
     try {
-        const cart = await Cart.findOne({ sessionId: req.sessionId }).populate('items.product');
+        const cart = await Cart.findOne({ sessionId: req.sessionId }).populate(
+            'items.product',
+            'name price stock image model3D category description'
+        );
         if (!cart) {
             return res.json({ sessionId: req.sessionId, items: [], totalItems: 0, totalPrice: 0 });
         }
@@ -51,7 +54,7 @@ const addItem = async (req, res, next) => {
             return res.status(400).json({ message: 'La quantité doit être un entier supérieur ou égal à 1' });
         }
 
-        const product = await Product.findById(productId);
+        const product = await Product.findById(productId).select('stock');
         if (!product) {
             return res.status(404).json({ message: 'Produit introuvable' });
         }
@@ -75,7 +78,10 @@ const addItem = async (req, res, next) => {
         }
 
         await cart.save();
-        await cart.populate('items.product');
+        await cart.populate(
+            'items.product',
+            'name price stock image model3D category description'
+        );
         res.status(201).json(formatCart(cart));
     } catch (err) {
         next(err);
@@ -101,7 +107,7 @@ const updateItem = async (req, res, next) => {
             return res.status(404).json({ message: 'Article absent du panier' });
         }
 
-        const product = await Product.findById(productId);
+        const product = await Product.findById(productId).select('stock');
         if (!product) {
             return res.status(404).json({ message: 'Produit introuvable' });
         }
@@ -113,7 +119,10 @@ const updateItem = async (req, res, next) => {
 
         item.quantity = quantity;
         await cart.save();
-        await cart.populate('items.product');
+        await cart.populate(
+            'items.product',
+            'name price stock image model3D category description'
+        );
         res.json(formatCart(cart));
     } catch (err) {
         next(err);
@@ -136,7 +145,10 @@ const removeItem = async (req, res, next) => {
 
         cart.items = cart.items.filter((item) => item.product.toString() !== productId);
         await cart.save();
-        await cart.populate('items.product');
+        await cart.populate(
+            'items.product',
+            'name price stock image model3D category description'
+        );
         res.json(formatCart(cart));
     } catch (err) {
         next(err);

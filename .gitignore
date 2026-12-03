@@ -36,3 +36,10 @@ Thumbs.db
 # IDE
 .idea/
 .vscode/
+
+# Local backups and unvalidated migration
+backend/src/controllers/*.backup.js
+backend/scripts/migrate-media-to-supabase.js
+
+# Original video archive (local only)
+frontend/video-archive/

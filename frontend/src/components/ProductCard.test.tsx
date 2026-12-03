@@ -75,4 +75,15 @@ describe('ProductCard', () => {
             `/products/${makeProduct()._id}`
         );
     });
+
+    it('affiche une image produit quand aucun modèle 3D prédéfini ne correspond', () => {
+        renderCard({
+            name: 'Sac de sport',
+            image: 'https://images.example.test/sac.jpg',
+        });
+
+        expect(
+            screen.getByRole('img', { name: 'Sac de sport' })
+        ).toHaveAttribute('src', 'https://images.example.test/sac.jpg');
+    });
 });

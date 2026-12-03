@@ -17,7 +17,8 @@ export type ProductPayload = {
 
 export const createProductFormData = (
     product: ProductPayload,
-    modelFile?: File | null
+    modelFile?: File | null,
+    imageFile?: File | null
 ): FormData => {
     const formData = new FormData();
 
@@ -30,6 +31,10 @@ export const createProductFormData = (
 
     if (modelFile) {
         formData.append('model3D', modelFile);
+    }
+
+    if (imageFile) {
+        formData.append('imageFile', imageFile);
     }
 
     return formData;
@@ -60,9 +65,10 @@ export const fetchProduct = async (id: string) => {
 
 export const createProduct = async (
     product: ProductPayload,
-    modelFile?: File | null
+    modelFile?: File | null,
+    imageFile?: File | null
 ) => {
-    const formData = createProductFormData(product, modelFile);
+    const formData = createProductFormData(product, modelFile, imageFile);
 
     const { data } = await api.post<{ product: Product }>(
         '/products',
@@ -75,9 +81,10 @@ export const createProduct = async (
 export const updateProduct = async (
     id: string,
     product: ProductPayload,
-    modelFile?: File | null
+    modelFile?: File | null,
+    imageFile?: File | null
 ) => {
-    const formData = createProductFormData(product, modelFile);
+    const formData = createProductFormData(product, modelFile, imageFile);
 
     const { data } = await api.put<{ product: Product }>(
         `/products/${id}`,

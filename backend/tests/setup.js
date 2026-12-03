@@ -19,6 +19,11 @@ process.env.CLIENT_URL =
 process.env.JWT_SECRET =
     'test-secret-shopit-sport-0123456789-abcdef';
 
+// Les tests ne doivent jamais utiliser les identifiants Supabase du .env.
+process.env.SUPABASE_URL = 'https://shop-it-sport-test.invalid';
+process.env.SUPABASE_SECRET_KEY = 'test-only-not-a-real-key';
+process.env.SUPABASE_BUCKET = 'shop-it-sport-test';
+
 // Les tests utilisent une base dédiée,
 // jamais la base de développement.
 process.env.MONGODB_URI = (process.env.MONGODB_URI || '').replace(
