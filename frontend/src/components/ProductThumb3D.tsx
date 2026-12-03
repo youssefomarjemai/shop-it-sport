@@ -38,7 +38,7 @@ export default function ProductThumb3D({
         return () => observer.disconnect();
     }, []);
 
-    const { status, onLoad, onError } = useQueuedModelViewer(
+    const { status, modelViewerRef } = useQueuedModelViewer(
         src,
         isVisible
     );
@@ -51,6 +51,7 @@ export default function ProductThumb3D({
             {(status === 'loading' || status === 'loaded') && (
                 <model-viewer
                     key={src}
+                    ref={modelViewerRef}
                     class="card-model"
                     src={src}
                     alt={`Modèle 3D : ${alt}`}
@@ -62,10 +63,8 @@ export default function ProductThumb3D({
                     exposure="1.1"
                     loading="eager"
                     touch-action="pan-y"
-                    onLoad={onLoad}
-                    onError={onError}
                     style={{
-                        visibility: status === 'loaded' ? 'visible' : 'hidden',
+                        visibility: 'visible'
                     }}
                 />
             )}

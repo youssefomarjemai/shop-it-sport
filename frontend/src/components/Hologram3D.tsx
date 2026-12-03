@@ -30,7 +30,7 @@ export default function Hologram3D({ src, alt, poster }: Hologram3DProps) {
         return () => observer.disconnect();
     }, []);
 
-    const { status, onLoad, onError } = useQueuedModelViewer(
+    const { status, modelViewerRef } = useQueuedModelViewer(
         src,
         isVisible
     );
@@ -40,6 +40,7 @@ export default function Hologram3D({ src, alt, poster }: Hologram3DProps) {
             {(status === 'loading' || status === 'loaded') && (
                 <model-viewer
                     key={src}
+                    ref={modelViewerRef}
                     class="holo-model"
                     src={src}
                     alt={`Modèle 3D : ${alt}`}
@@ -51,8 +52,6 @@ export default function Hologram3D({ src, alt, poster }: Hologram3DProps) {
                     shadow-intensity="0"
                     exposure="1.1"
                     loading="eager"
-                    onLoad={onLoad}
-                    onError={onError}
                     style={{
                         visibility: status === 'loaded' ? 'visible' : 'hidden',
                     }}

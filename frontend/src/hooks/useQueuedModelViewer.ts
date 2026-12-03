@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 type ModelStatus = 'waiting' | 'loading' | 'loaded' | 'error';
 
@@ -92,6 +92,7 @@ export function useQueuedModelViewer(src: string, isVisible: boolean) {
     });
     const activeRequestRef = useRef<object | null>(null);
     const releaseRef = useRef<ModelLoadReservation | null>(null);
+    const viewerRef = useRef<HTMLElement | null>(null);
 
     useEffect(() => {
         if (!isVisible) return;
@@ -164,18 +165,35 @@ export function useQueuedModelViewer(src: string, isVisible: boolean) {
         releaseRef.current = null;
     };
 
-    const onLoad = () => {
+    const onLoad = useCallback(() => {
         releaseModelLoadSlot(request);
         if (activeRequestRef.current !== request) return;
         setModelState({ request, status: 'loaded' });
-    };
+    }, [request]);
 
-    const onError = () => {
+    const onError = useCallback(() => {
         releaseModelLoadSlot(request);
         if (activeRequestRef.current !== request) return;
         console.error('Erreur de chargement du modèle 3D :', src);
         setModelState({ request, status: 'error' });
-    };
+    }, [request, src]);
+
+    const modelViewerRef = useCallback(
+        (element: HTMLElement | null) => {
+            const previousElement = viewerRef.current;
+            if (previousElement) {
+                previousElement.removeEventListener('load', onLoad);
+                previousElement.removeEventListener('error', onError);
+            }
+
+            viewerRef.current = element;
+            if (element) {
+                element.addEventListener('load', onLoad);
+                element.addEventListener('error', onError);
+            }
+        },
+        [onError, onLoad]
+    );
 
     return {
         status: libraryError
@@ -183,7 +201,6 @@ export function useQueuedModelViewer(src: string, isVisible: boolean) {
             : modelState.request === request
                 ? modelState.status
                 : 'waiting',
-        onLoad,
-        onError,
+        modelViewerRef,
     };
 }
