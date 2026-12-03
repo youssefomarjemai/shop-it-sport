@@ -1,9 +1,11 @@
-const Sport = require('../models/Sport');
-const fs = require('fs/promises');
-const path = require('path');
-const crypto = require('crypto');
 
-const UPLOAD_DIR = path.resolve(__dirname, '../../uploads/videos');
+const Sport = require('../models/Sport');
+const crypto = require('node:crypto');
+
+const {
+    uploadFile,
+    deletePublicFile,
+} = require('../config/supabase');
 
 function createSlug(name) {
     return name
@@ -20,10 +22,8 @@ function validateVideo(buffer) {
         return false;
     }
 
-    // MP4 : signature "ftyp" à l'offset 4
     const isMp4 = buffer.toString('ascii', 4, 8) === 'ftyp';
 
-    // WebM : signature EBML
     const isWebm =
         buffer[0] === 0x1A &&
         buffer[1] === 0x45 &&
@@ -42,38 +42,26 @@ async function saveVideo(file) {
         throw new Error('Le fichier vidéo semble invalide.');
     }
 
-    await fs.mkdir(UPLOAD_DIR, { recursive: true });
-
     const extension =
         file.mimetype === 'video/webm' ? '.webm' : '.mp4';
 
     const filename = `${crypto.randomUUID()}${extension}`;
-    const filePath = path.join(UPLOAD_DIR, filename);
 
-    await fs.writeFile(filePath, file.buffer, { flag: 'wx' });
-
-    return `/uploads/videos/${filename}`;
+    return uploadFile(
+        `videos/${filename}`,
+        file.buffer,
+        file.mimetype
+    );
 }
 
 async function deleteVideoFile(videoUrl) {
-    if (!videoUrl || !videoUrl.startsWith('/uploads/videos/')) {
-        return;
-    }
-
-    const filename = path.basename(videoUrl);
-
-    if (!filename || filename === '.' || filename === '..') {
-        return;
-    }
-
-    const filePath = path.join(UPLOAD_DIR, filename);
-
     try {
-        await fs.unlink(filePath);
+        await deletePublicFile(videoUrl);
     } catch (error) {
-        if (error.code !== 'ENOENT') {
-            console.error('Erreur suppression vidéo :', error.message);
-        }
+        console.error(
+            'Erreur suppression vidéo Supabase :',
+            error.message
+        );
     }
 }
 
@@ -146,7 +134,9 @@ exports.createSport = async (req, res, next) => {
             error.message === 'Veuillez sélectionner une vidéo.' ||
             error.message === 'Le fichier vidéo semble invalide.'
         ) {
-            return res.status(400).json({ message: error.message });
+            return res.status(400).json({
+                message: error.message,
+            });
         }
 
         next(error);
@@ -171,6 +161,12 @@ exports.updateSport = async (req, res, next) => {
         if (name !== undefined) {
             const cleanName = name.trim();
             const newSlug = createSlug(cleanName);
+
+            if (!newSlug) {
+                return res.status(400).json({
+                    message: 'Nom de sport invalide.',
+                });
+            }
 
             const duplicate = await Sport.findOne({
                 slug: newSlug,
@@ -200,7 +196,6 @@ exports.updateSport = async (req, res, next) => {
 
         await sport.save();
 
-        // Supprimer l'ancienne vidéo seulement après la sauvegarde.
         if (newVideoUrl && oldVideoUrl !== newVideoUrl) {
             await deleteVideoFile(oldVideoUrl);
         }

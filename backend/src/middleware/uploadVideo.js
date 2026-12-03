@@ -1,10 +1,11 @@
+
 const multer = require('multer');
 
 const uploadVideo = multer({
     storage: multer.memoryStorage(),
 
     limits: {
-        fileSize: 100 * 1024 * 1024, // 100 Mo
+        fileSize: 45 * 1024 * 1024, // 45 Mio
         files: 1,
     },
 
