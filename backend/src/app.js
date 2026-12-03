@@ -23,6 +23,13 @@ const sportRoutes = require('./routes/sportRoutes');
 app.use(cors({
     origin: allowedOrigins,
     credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: [
+        'Content-Type',
+        'Authorization',
+        'x-session-id',
+    ],
+    optionsSuccessStatus: 204,
 }));
 app.use('/api/sports', sportRoutes);
 // Stripe webhook : le corps brut est obligatoire
