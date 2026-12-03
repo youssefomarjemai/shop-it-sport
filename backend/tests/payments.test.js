@@ -72,10 +72,16 @@ const sendWebhook = (event) => {
         .send('{}');
 };
 
-const intentEvent = (type, id = PI_ID) => ({
+const intentEvent = (type, id = PI_ID, paymentIntentFields = {}) => ({
     type,
     data: {
-        object: { id },
+        object: {
+            id,
+            amount: 5998,
+            amount_received: 5998,
+            currency: 'eur',
+            ...paymentIntentFields,
+        },
     },
 });
 
@@ -404,6 +410,38 @@ describe('POST /api/payments/webhook', () => {
         expect(await Cart.findOne({ sessionId: SESSION })).toBeNull();
     });
 
+    it('retrouve la commande par metadata.orderId si le PaymentIntent ID n’est pas enregistré', async () => {
+        const order = await makeOrder({ stripePaymentIntentId: undefined });
+        await addItem(ballon, 2);
+
+        const res = await sendWebhook(
+            intentEvent('payment_intent.succeeded', PI_ID, {
+                metadata: { orderId: order._id.toString() },
+            })
+        );
+
+        expect(res.status).toBe(200);
+        const paidOrder = await Order.findById(order._id);
+        expect(paidOrder.status).toBe('paid');
+        expect(paidOrder.stripePaymentIntentId).toBe(PI_ID);
+    });
+
+    it('refuse un montant ou une devise incohérents et conserve la commande en attente', async () => {
+        const order = await makeOrder();
+
+        const amountResponse = await sendWebhook(
+            intentEvent('payment_intent.succeeded', PI_ID, { amount_received: 5997 })
+        );
+        expect(amountResponse.status).toBe(500);
+        expect((await Order.findById(order._id)).status).toBe('pending');
+
+        const currencyResponse = await sendWebhook(
+            intentEvent('payment_intent.succeeded', PI_ID, { currency: 'usd' })
+        );
+        expect(currencyResponse.status).toBe(500);
+        expect((await Order.findById(order._id)).status).toBe('pending');
+    });
+
     it('est idempotent : le même événement rejoué ne décrémente le stock qu’une fois', async () => {
         await makeOrder();
 
@@ -450,12 +488,12 @@ describe('POST /api/payments/webhook', () => {
         expect(res.status).toBe(200);
     });
 
-    it('répond 200 pour une commande introuvable, sans modifier le stock', async () => {
+    it('répond 500 pour une commande introuvable afin que Stripe retente', async () => {
         const res = await sendWebhook(
             intentEvent('payment_intent.succeeded', 'pi_inconnu')
         );
 
-        expect(res.status).toBe(200);
+        expect(res.status).toBe(500);
         expect((await Product.findById(ballon._id)).stock).toBe(10);
     });
 });

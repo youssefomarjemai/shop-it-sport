@@ -139,31 +139,95 @@ const getOrder = async (req, res, next) => {
 
 // Paiement réussi : idempotent grâce au filtre status != 'paid'
 const markOrderPaid = async (paymentIntent) => {
-    const order = await Order.findOneAndUpdate(
-        { stripePaymentIntentId: paymentIntent.id, status: { $ne: 'paid' } },
-        { status: 'paid' },
+    if (typeof paymentIntent.id !== 'string' || !paymentIntent.id) {
+        throw new Error('Webhook : PaymentIntent sans identifiant');
+    }
+
+    const metadataOrderId = paymentIntent.metadata?.orderId;
+    let order = await Order.findOne({ stripePaymentIntentId: paymentIntent.id });
+
+    if (metadataOrderId !== undefined && metadataOrderId !== null) {
+        if (
+            typeof metadataOrderId !== 'string' ||
+            !mongoose.isValidObjectId(metadataOrderId)
+        ) {
+            throw new Error(`Webhook : metadata.orderId invalide pour ${paymentIntent.id}`);
+        }
+
+        if (order && order._id.toString() !== metadataOrderId.toLowerCase()) {
+            throw new Error(`Webhook : identifiants de commande incohérents pour ${paymentIntent.id}`);
+        }
+    }
+
+    if (!order) {
+        if (metadataOrderId) {
+            order = await Order.findById(metadataOrderId);
+        }
+        if (!order) {
+            throw new Error(`Webhook : commande introuvable pour ${paymentIntent.id}`);
+        }
+    }
+
+    if (order.stripePaymentIntentId && order.stripePaymentIntentId !== paymentIntent.id) {
+        throw new Error(`Webhook : PaymentIntent incohérent pour la commande ${order._id}`);
+    }
+
+    const expectedAmount = Math.round(order.totalAmount * 100);
+    if (
+        paymentIntent.amount !== expectedAmount ||
+        paymentIntent.amount_received !== expectedAmount
+    ) {
+        throw new Error(`Webhook : montant incohérent pour la commande ${order._id}`);
+    }
+
+    const orderCurrency = order.currency?.toLowerCase();
+    const paymentCurrency = paymentIntent.currency?.toLowerCase();
+    if (!orderCurrency || !paymentCurrency || paymentCurrency !== orderCurrency) {
+        throw new Error(`Webhook : devise incohérente pour la commande ${order._id}`);
+    }
+
+    const paidOrder = await Order.findOneAndUpdate(
+        {
+            _id: order._id,
+            status: { $ne: 'paid' },
+            stripePaymentIntentId: { $in: [null, paymentIntent.id] },
+        },
+        {
+            $set: {
+                status: 'paid',
+                stripePaymentIntentId: paymentIntent.id,
+            },
+        },
         { returnDocument: 'after' }
     );
 
-    if (!order) {
-        console.log(`Webhook : commande introuvable ou déjà payée pour ${paymentIntent.id}`);
-        return;
+    if (!paidOrder) {
+        const currentOrder = await Order.findById(order._id)
+            .select('status stripePaymentIntentId')
+            .lean();
+        if (
+            currentOrder?.status === 'paid' &&
+            currentOrder.stripePaymentIntentId === paymentIntent.id
+        ) {
+            return;
+        }
+        throw new Error(`Webhook : impossible de marquer la commande ${order._id} comme payée`);
     }
 
     const result = await Product.bulkWrite(
-        order.items.map((item) => ({
+        paidOrder.items.map((item) => ({
             updateOne: {
                 filter: { _id: item.product, stock: { $gte: item.quantity } },
                 update: { $inc: { stock: -item.quantity } },
             },
         }))
     );
-    if (result.matchedCount < order.items.length) {
-        console.warn(`Webhook : stock insuffisant pour une partie de la commande ${order._id}`);
+    if (result.matchedCount < paidOrder.items.length) {
+        console.warn(`Webhook : stock insuffisant pour une partie de la commande ${paidOrder._id}`);
     }
 
-    await Cart.deleteOne({ sessionId: order.sessionId });
-    console.log(`Commande ${order._id} payée`);
+    await Cart.deleteOne({ sessionId: paidOrder.sessionId });
+    console.log(`Commande ${paidOrder._id} payée`);
 };
 
 // Paiement refusé : seule une commande encore en attente passe à "failed"

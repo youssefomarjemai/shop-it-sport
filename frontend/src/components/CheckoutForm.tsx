@@ -22,23 +22,39 @@ export default function CheckoutForm({ orderId, amount }: Props) {
         setSubmitting(true);
         setMessage('');
 
-        const { error } = await stripe.confirmPayment({
-            elements,
-            confirmParams: {
-                // Utilisé seulement si la banque exige une authentification (3D Secure)
-                return_url: `${window.location.origin}/confirmation/${orderId}`,
-            },
-            redirect: 'if_required',
-        });
+        try {
+            const { error, paymentIntent } = await stripe.confirmPayment({
+                elements,
+                confirmParams: {
+                    // Utilisé seulement si la banque exige une authentification (3D Secure)
+                    return_url: `${window.location.origin}/confirmation/${orderId}`,
+                },
+                redirect: 'if_required',
+            });
 
-        if (error) {
-            setMessage(error.message ?? 'Le paiement a échoué, veuillez réessayer.');
+            if (error) {
+                setMessage(error.message ?? 'Le paiement a échoué, veuillez réessayer.');
+                return;
+            }
+
+            if (paymentIntent?.status === 'succeeded' || paymentIntent?.status === 'processing') {
+                // Le webhook met à jour la commande côté serveur.
+                navigate(`/confirmation/${orderId}`);
+                return;
+            }
+
+            if (paymentIntent?.status === 'requires_payment_method') {
+                setMessage('Veuillez vérifier vos informations de paiement et réessayer.');
+            } else if (paymentIntent?.status === 'requires_action') {
+                setMessage('Une authentification est requise. Veuillez suivre les instructions puis réessayer.');
+            } else {
+                setMessage('Le paiement n’a pas été confirmé. Veuillez réessayer.');
+            }
+        } catch {
+            setMessage('Une erreur inattendue est survenue pendant la confirmation du paiement. Veuillez réessayer.');
+        } finally {
             setSubmitting(false);
-            return;
         }
-
-        // Paiement accepté sans redirection : le webhook met la commande à jour côté serveur
-        navigate(`/confirmation/${orderId}`);
     };
 
     return (
