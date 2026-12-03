@@ -12,6 +12,16 @@ const currentTheme = (): string => {
     return document.documentElement.dataset.sport || 'default';
 };
 
+function resolveVideoUrl(url?: string): string | undefined {
+    if (!url) return undefined;
+
+    if (/^https?:\/\//i.test(url)) {
+        return url;
+    }
+
+    return `${API_ORIGIN}/${url.replace(/^\/+/, '')}`;
+}
+
 export default function SceneVideo() {
     const [theme, setTheme] = useState(currentTheme);
     const [sports, setSports] = useState<Sport[]>([]);
@@ -22,15 +32,10 @@ export default function SceneVideo() {
 
         fetchSports()
             .then((data) => {
-                if (active) {
-                    setSports(data);
-                }
+                if (active) setSports(data);
             })
             .catch((error) => {
-                console.error(
-                    'Impossible de charger les vidéos des sports :',
-                    error
-                );
+                console.error('Impossible de charger les vidéos :', error);
             });
 
         return () => {
@@ -57,10 +62,10 @@ export default function SceneVideo() {
     );
 
     const videoSrc = dynamicSport
-        ? `${API_ORIGIN}${dynamicSport.videoUrl}`
+        ? resolveVideoUrl(dynamicSport.videoUrl)
         : `/videos/sports/${theme}.mp4`;
 
-    if (failed) return null;
+    if (failed || !videoSrc) return null;
 
     return (
         <div className="scene-video" aria-hidden="true">
@@ -71,12 +76,9 @@ export default function SceneVideo() {
                 muted
                 loop
                 playsInline
-                preload="auto"
+                preload="metadata"
                 onError={() => {
-                    console.error(
-                        'Impossible de charger la vidéo :',
-                        videoSrc
-                    );
+                    console.error('Impossible de charger la vidéo :', videoSrc);
                     setFailed(true);
                 }}
             />
